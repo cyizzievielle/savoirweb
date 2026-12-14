@@ -95,7 +95,7 @@ Jadi, kalian ready buat nunjukin power laning kalian? 🔮`,
       place: "Stage",
       tags: ["@Female", "@[ Unverified Female ]"],
       social: "TikTok",
-      poster: "assets/events/whispers-of-her.jpg",
+      poster: "assets/events/whispers-of-her.png",
       desc: "Ruang kecil bagi perempuan di Savoir untuk saling bercerita, berbagi pengalaman, dan menguatkan.",
       body: `some stories are meant to be heard, not kept inside.
 
