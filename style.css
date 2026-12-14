@@ -1524,11 +1524,11 @@ html, body { overflow-x: clip; }
 .spot:hover::after { opacity: 1; }
 /* tilt 3D */
 .tilt { transition: transform .25s var(--ease); transform-style: preserve-3d; will-change: transform; }
-/* kursor custom (khusus mouse) */
-.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; border-radius: 50%; transition: opacity .3s; }
-.cur-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--fg); mix-blend-mode: difference; }
-.cur-ring { width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 1.5px solid rgba(var(--fg-rgb), .45);
-  transition: width .3s var(--ease), height .3s var(--ease), margin .3s var(--ease), background .3s, border-color .3s, opacity .3s; }
-.cur-ring.hover { width: 56px; height: 56px; margin: -28px 0 0 -28px; background: rgba(var(--fg-rgb), .06); border-color: rgba(var(--fg-rgb), .7); }
-.cur-ring.down { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+/* jejak debu peri di kursor */
+.fairy { position: fixed; z-index: 9999; pointer-events: none; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+  background: rgb(var(--fg-rgb)); box-shadow: 0 0 6px 1px rgba(var(--fg-rgb), .55);
+  animation: fairy .9s ease-out forwards; }
+.fairy.star { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 0; background: rgb(var(--c-gold));
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); box-shadow: none; }
+@keyframes fairy { from { opacity: .8; transform: scale(var(--fs)); } to { opacity: 0; transform: translate(var(--fx), 18px) scale(0); } }
 .marquee { transition: transform .2s linear; }

@@ -1187,22 +1187,20 @@
         el.onpointerleave = () => { el.style.transform = ""; };
       }, { passive: true });
 
-      // kursor custom: titik + cincin yang membesar di atas link/tombol
-      const dot = document.createElement("div"), ring = document.createElement("div");
-      dot.className = "cur-dot"; ring.className = "cur-ring";
-      document.body.append(dot, ring);
-      document.documentElement.classList.add("has-cursor");
-      let mx = -99, my = -99, rx = mx, ry = my;
+      // jejak debu peri tipis di belakang kursor
+      let lx = 0, ly = 0, lt = 0;
       addEventListener("pointermove", (e) => {
-        mx = e.clientX; my = e.clientY;
-        dot.style.transform = `translate(${mx}px, ${my}px)`;
-        ring.classList.toggle("hover", !!e.target.closest("a, button, [role=button], .slide, .node, input, select, label, summary"));
+        const now = performance.now(), dx = e.clientX - lx, dy = e.clientY - ly;
+        if (now - lt < 28 || dx * dx + dy * dy < 90) return;
+        lt = now; lx = e.clientX; ly = e.clientY;
+        const p = document.createElement("span");
+        p.className = "fairy" + (Math.random() < .3 ? " star" : "");
+        p.style.left = e.clientX + "px"; p.style.top = e.clientY + "px";
+        p.style.setProperty("--fx", (Math.random() * 16 - 8).toFixed(1) + "px");
+        p.style.setProperty("--fs", (Math.random() * .6 + .5).toFixed(2));
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 900);
       }, { passive: true });
-      addEventListener("pointerdown", () => ring.classList.add("down"));
-      addEventListener("pointerup", () => ring.classList.remove("down"));
-      document.addEventListener("mouseleave", () => { dot.style.opacity = ring.style.opacity = 0; });
-      document.addEventListener("mouseenter", () => { dot.style.opacity = ring.style.opacity = ""; });
-      (function loop() { rx += (mx - rx) * .18; ry += (my - ry) * .18; ring.style.transform = `translate(${rx}px, ${ry}px)`; requestAnimationFrame(loop); })();
     }
 
     // percikan bintang kecil tiap klik tombol
