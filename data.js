@@ -22,8 +22,8 @@ window.SAVOIR = {
   // Angka statis (dipakai kalau guildId kosong / gagal fetch).
   // "events" dihitung otomatis dari daftar event di bawah (event yang sudah/sedang jalan).
   stats: {
-    members: 2480,
-    online: 312,
+    members: 1000,
+    online: 150,
     channels: 42,
   },
 
