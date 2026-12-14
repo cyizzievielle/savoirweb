@@ -166,29 +166,14 @@
     const words = D.marquee.map((w) => `<span>${esc(w)} ${STAR}</span>`).join("");
     $("#marquee").innerHTML = words + words;
 
-    // bento
-    $("#bento").innerHTML = D.features
-      .map((f, i) => `
-        <article class="card feature reveal ${f.size || ""}" style="--d:${(i % 3) * 0.08}s">
-          <span class="tag">${esc(f.tag)}</span>
-          <div class="icon">${f.icon === "✦" ? `<span style="width:22px;display:block">${STAR}</span>` : esc(f.icon)}</div>
-          <h3>${esc(f.title)}</h3>
-          <p>${esc(f.desc)}</p>
-        </article>`)
-      .join("");
+    // about: mockup Discord
+    renderDiscord();
 
     // staff tree
     renderStaffTree();
 
-    // rules
-    $("#rulesList").innerHTML = D.rules
-      .map((r, i) => `
-        <li class="card rule reveal" style="--d:${i * 0.05}s">
-          <span class="num">${String(i + 1).padStart(2, "0")}</span>
-          <h3>${esc(r.title)}</h3>
-          <p>${esc(r.body)}</p>
-        </li>`)
-      .join("");
+    // rules: tampilan chat
+    renderRulesChat();
 
     // faq
     $("#faqList").innerHTML = D.faq
@@ -538,41 +523,318 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast("Event tersimpan, ada pengingat 30 menit sebelum mulai ✦");
   }
-  let shownEvents = [];
+  /* ---------- helper avatar & mention ---------- */
+  const pf = (id) => (window.SAVOIR_PROFILES || {})[id] || {};
+  const initials = (n) => (String(n).replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "✦");
+  const avatar = (m, cls = "") => {
+    const src = m.avatar || pf(m.id).avatar;
+    return `<span class="av ${cls}" data-ini="${esc(initials(m.name))}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
+  };
+  const chanMention = (txt) => esc(txt).replace(/#([\w-]+)/g, '<span class="mention">#$1</span>');
+  const SPEAKER = '<svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  const BUBBLE = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 3 13.5z" opacity=".9"/></svg>';
 
-  function renderEvents(which) {
-    const list = splitEvents()[which];
-    shownEvents = list;
-    const el = $("#eventList");
-    if (!list.length) {
-      el.innerHTML = `<div class="card empty">Belum ada event di sini. Stay tuned ✦</div>`;
+  /* ---------- About: mockup server Discord ---------- */
+  function renderDiscord() {
+    const app = $("#dcApp");
+    if (!app) return;
+    const staff = [...staffByUser().values()];
+    const chansOf = (f) => f.channels || [String(f.tag || "general").replace("#", "")];
+    app.innerHTML = `
+      <nav class="dc-rail" aria-hidden="true">
+        <span class="dc-home">${BUBBLE}</span>
+        <span class="dc-sep"></span>
+        <span class="dc-guild active">s<i>${STAR}</i></span>
+        <span class="dc-guild add">+</span>
+      </nav>
+      <aside class="dc-side">
+        <header class="dc-guild-name"><span>savoir</span><span class="dc-star">${STAR}</span><span class="dc-chev">⌄</span></header>
+        <div class="dc-chans">
+          ${D.features.map((f, i) => `
+          <div class="dc-cat" data-i="${i}">
+            <button class="dc-cat-name" data-i="${i}"><span class="chev">⌄</span>${esc(f.title)}</button>
+            ${chansOf(f).map((c) => `<button class="dc-ch" data-i="${i}" data-ch="${esc(c)}"><span class="dc-hash">#</span><span class="dc-ch-name">${esc(c)}</span></button>`).join("")}
+            ${(f.voice || []).map((v) => `<button class="dc-ch voice" data-i="${i}" data-ch="${esc(v)}"><span class="dc-hash">${SPEAKER}</span><span class="dc-ch-name">${esc(v)}</span></button>`).join("")}
+          </div>`).join("")}
+        </div>
+        <footer class="dc-me"><span class="av" data-ini="?"></span><span><b>kamu</b><small>belum join 👀</small></span></footer>
+      </aside>
+      <main class="dc-main">
+        <header class="dc-top"><span class="dc-hash" id="dcIcon">#</span><b id="dcChan"></b><span class="dc-topic" id="dcTopic"></span></header>
+        <div class="dc-msgs" id="dcMsgs" aria-live="polite"></div>
+        <div class="dc-typing" id="dcTyping"><span class="dots"><i></i><i></i><i></i></span><b>savoir</b>&nbsp;sedang mengetik…</div>
+        <div class="dc-input"><span class="plus">+</span><span class="ph" id="dcPh">Kirim pesan</span><span class="emo">☺</span></div>
+      </main>
+      <aside class="dc-members">
+        <h4>Staff — ${staff.length}</h4>
+        ${staff.map((m) => `<button class="dc-mem" data-user="${esc(m.user)}" style="--rc:${esc(m.roles[0].color)}">${avatar(m)}<span>${esc(m.name)}</span></button>`).join("")}
+      </aside>`;
+  }
+
+  function initDiscord() {
+    const app = $("#dcApp");
+    if (!app) return;
+    const msgs = $("#dcMsgs", app), typing = $("#dcTyping", app), chans = $(".dc-chans", app);
+    let cur = -1, picked = false, hover = false, visible = false, t = null;
+    function show(i, ch, animate = true) {
+      const f = D.features[i];
+      const list = f.channels || [String(f.tag || "general").replace("#", "")];
+      ch = ch || list[0];
+      const isVoice = (f.voice || []).includes(ch);
+      $$(".dc-ch", app).forEach((b) => b.classList.toggle("active", +b.dataset.i === i && b.dataset.ch === ch));
+      $$(".dc-cat", app).forEach((c) => c.classList.toggle("open", +c.dataset.i === i));
+      $("#dcIcon", app).innerHTML = isVoice ? SPEAKER : "#";
+      $("#dcChan", app).textContent = ch;
+      $("#dcTopic", app).textContent = `${f.icon} ${f.title}`;
+      $("#dcPh", app).textContent = isVoice ? `Ngobrol di 🔊 ${ch}` : `Kirim pesan ke #${ch}`;
+      // channel aktif kelihatan di list (HP: list geser ke samping)
+      const act = $(".dc-ch.active", app);
+      if (act && chans.scrollWidth > chans.clientWidth + 4) chans.scrollTo({ left: act.offsetLeft - 12, behavior: reduced ? "auto" : "smooth" });
+      const html = `
+        <div class="dc-welcome">
+          <span class="dc-wicon">${esc(f.icon)}</span>
+          <h5>Selamat datang di ${isVoice ? "🔊 " : "#"}${esc(ch)}!</h5>
+          <p>Ini awal dari ${isVoice ? "voice channel" : "channel"} <b>${esc(ch)}</b> di kategori ${esc(f.title)}.</p>
+        </div>
+        <div class="dc-msg">
+          <span class="av bot">${STAR}</span>
+          <div class="dc-body">
+            <div class="dc-head"><b>savoir</b><span class="dc-app-tag">APP</span><time>Hari ini pukul ${fmt.time.format(new Date())}</time></div>
+            <p>${chanMention(f.desc)}</p>
+            <div class="dc-embed">
+              <b>${esc(f.icon)} ${esc(f.title)}</b>
+              <div class="dc-embed-row">${list.map((c) => `<span class="mention">#${esc(c)}</span>`).join("")}${(f.voice || []).map((v) => `<span class="mention voice">🔊 ${esc(v)}</span>`).join("")}</div>
+            </div>
+          </div>
+        </div>`;
+      cur = i;
+      clearTimeout(t);
+      if (!animate || reduced) { msgs.innerHTML = html; msgs.classList.add("in"); typing.classList.remove("on"); return; }
+      msgs.classList.remove("in");
+      typing.classList.add("on");
+      t = setTimeout(() => {
+        typing.classList.remove("on");
+        msgs.innerHTML = html;
+        void msgs.offsetWidth;
+        msgs.classList.add("in");
+      }, 700);
+    }
+    app.addEventListener("click", (e) => {
+      const b = e.target.closest(".dc-ch");
+      if (b) { picked = true; show(+b.dataset.i, b.dataset.ch); return; }
+      const c = e.target.closest(".dc-cat-name");
+      if (c) { picked = true; show(+c.dataset.i); return; }
+      const m = e.target.closest(".dc-mem");
+      if (m) Profile.open(m.dataset.user);
+    });
+    app.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
+    app.addEventListener("pointerleave", () => (hover = false));
+    new IntersectionObserver(([en]) => (visible = en.isIntersecting), { threshold: 0.35 }).observe(app);
+    // ganti channel otomatis sampai pengunjung klik sendiri
+    setInterval(() => {
+      if (picked || hover || !visible || document.hidden) return;
+      show((cur + 1) % D.features.length);
+    }, 6500);
+    show(0, null, false);
+  }
+
+  /* ---------- Events: poster besar yang bisa digeser ---------- */
+  const TYPE_ART = {
+    game: ["#141d33", "#34588a", "#8fd0d6"],
+    sharing: ["#22141f", "#6e3d58", "#e8b4c6"],
+    community: ["#1b1812", "#5e4f37", "#e6d3ae"],
+    music: ["#11201f", "#2c6468", "#b9aee6"],
+    movie: ["#241511", "#70392a", "#f0c0a0"],
+    talk: ["#102022", "#2c6468", "#9ad3d8"],
+    art: ["#1b1530", "#52408c", "#d6c4ff"],
+  };
+  const fmtDM = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "2-digit", timeZone: "Asia/Jakarta" });
+  let railFilter = "all", railList = [];
+  const evStatus = (e) => { const now = Date.now(); return now >= e.t && now < evEnd(e) ? "live" : e.t > now ? "up" : "done"; };
+
+  function renderRail() {
+    const rail = $("#evRail");
+    if (!rail) return;
+    const { upcoming, past } = splitEvents();
+    railList = railFilter === "upcoming" ? upcoming : railFilter === "past" ? past : [...upcoming, ...past];
+    if (!railList.length) {
+      rail.innerHTML = `<div class="rail-empty">Belum ada event di sini. Stay tuned ✦</div>`;
+      $("#railDots").innerHTML = "";
+      $("#railCount").textContent = "00 / 00";
       return;
     }
-    el.innerHTML = list
-      .map((e, i) => {
-        const d = new Date(e.t);
-        return `
-        <article class="card event event-enter ${which === "past" ? "past" : ""} ${e.poster ? "has-poster" : ""}" style="--d:${i * 0.06}s" data-ev="${i}" tabindex="0" role="button" aria-label="Detail event ${esc(e.title)}">
-          <div class="ev-date"><b>${fmt.day.format(d)}</b><span>${fmt.mon.format(d).replace(".", "")}</span></div>
-          <div class="ev-body">
-            <h4>${esc(e.title)}${e.subtitle ? ` <small>${esc(e.subtitle)}</small>` : ""}</h4>
-            <p>${esc(e.desc)}</p>
-            <div class="ev-meta"><span>⏱ ${fmt.time.format(d)} WIB</span><span>📍 ${esc(e.place)}</span>${e.host ? `<span>🎙 ${esc(e.host)}</span>` : ""}${e.social ? `<span>📱 ${esc(e.social)}</span>` : ""}</div>
-            ${which === "upcoming" && e.t <= Date.now() ? `
-            <div class="ev-actions"><a class="ev-btn ev-live" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">● Live sekarang, gabung →</a></div>` : which === "upcoming" ? `
-            <div class="ev-actions">
-              <a class="ev-btn" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Google Calendar</a>
-              <button class="ev-btn" data-ics="${i}">⬇ Simpan .ics</button>
-            </div>` : ""}
+    rail.innerHTML = railList.map((e, i) => {
+      const d = new Date(e.t), st = evStatus(e), art = TYPE_ART[e.type] || TYPE_ART.community;
+      const stLabel = { live: "● Live", up: "Upcoming", done: "Selesai" }[st];
+      return `
+      <article class="slide ${st}" data-i="${i}" tabindex="0" role="button" aria-label="Detail event ${esc(e.title)}" style="--a1:${art[0]};--a2:${art[1]};--a3:${art[2]}">
+        <div class="slide-art">
+          <div class="gen" aria-hidden="true">
+            <span class="gen-type">${esc(typeLabel[e.type] || e.type)}</span>
+            <span class="gen-star">${STAR}</span>
+            <b class="gen-title">${esc(e.title)}</b>
+            <span class="gen-date">${fmtDM.format(d).replace("/", ".")}</span>
           </div>
-          <div class="ev-side">
-            ${e.poster ? `<img class="ev-thumb" src="${esc(e.poster)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
-            <span class="ev-type" data-t="${esc(e.type)}">${esc(typeLabel[e.type] || e.type)}</span>
+          ${e.poster ? `<img src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}
+          <span class="st ${st}">${stLabel}</span>
+        </div>
+        <div class="slide-info">
+          <span class="ev-type" data-t="${esc(e.type)}">${esc(typeLabel[e.type] || e.type)}</span>
+          <h3>${esc(e.title)}</h3>
+          <p class="slide-meta">${fmt.full.format(d)} · ${fmt.time.format(d)} WIB<br />📍 ${esc(e.place)}</p>
+          <div class="slide-act">
+            <span class="slide-more">Lihat detail →</span>
+            ${st === "up" ? `<a class="ev-btn" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Kalender</a>` : st === "live" ? `<a class="ev-btn ev-live" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Gabung →</a>` : ""}
           </div>
-        </article>`;
-      })
-      .join("");
-    bindCards(el);
+        </div>
+      </article>`;
+    }).join("");
+    $("#railDots").innerHTML = railList.map((_, i) => `<i data-i="${i}"></i>`).join("");
+    rail.scrollLeft = 0;
+    requestAnimationFrame(railFlow);
+  }
+
+  // efek coverflow + nentuin poster yang lagi di tengah
+  function railFlow() {
+    const rail = $("#evRail");
+    const items = $$(".slide", rail);
+    if (!items.length) return;
+    const mid = rail.getBoundingClientRect().left + rail.clientWidth / 2;
+    let best = 0, bd = Infinity;
+    items.forEach((it, i) => {
+      const r = it.getBoundingClientRect();
+      const off = (r.left + r.width / 2 - mid) / rail.clientWidth;
+      if (Math.abs(off) < bd) { bd = Math.abs(off); best = i; }
+      if (!reduced) {
+        it.style.setProperty("--ry", `${(-off * 24).toFixed(2)}deg`);
+        it.style.setProperty("--s", (1 - Math.min(0.12, Math.abs(off) * 0.2)).toFixed(3));
+      }
+    });
+    items.forEach((it, i) => it.classList.toggle("is-center", i === best));
+    $$("#railDots i").forEach((d, i) => d.classList.toggle("on", i === best));
+    $("#railCount").textContent = `${String(best + 1).padStart(2, "0")} / ${String(items.length).padStart(2, "0")}`;
+    railFlow.best = best;
+  }
+
+  function initRail() {
+    const rail = $("#evRail");
+    if (!rail) return;
+    const btns = $$(".rf"), ink = $(".rf-ink");
+    const moveInk = () => { const a = $(".rf.active"); if (a) { ink.style.width = a.offsetWidth + "px"; ink.style.transform = `translateX(${a.offsetLeft}px)`; } };
+    btns.forEach((b) => b.addEventListener("click", () => {
+      btns.forEach((x) => x.classList.toggle("active", x === b));
+      railFilter = b.dataset.f;
+      moveInk();
+      renderRail();
+    }));
+    const goTo = (i) => {
+      const items = $$(".slide", rail);
+      const it = items[Math.max(0, Math.min(items.length - 1, i))];
+      if (it) rail.scrollTo({ left: it.offsetLeft - (rail.clientWidth - it.offsetWidth) / 2, behavior: reduced ? "auto" : "smooth" });
+    };
+    $$(".rail-arrow").forEach((a) => a.addEventListener("click", () => goTo((railFlow.best || 0) + +a.dataset.dir)));
+    $("#railDots").addEventListener("click", (e) => { const d = e.target.closest("i"); if (d) goTo(+d.dataset.i); });
+    rail.addEventListener("scroll", () => requestAnimationFrame(railFlow), { passive: true });
+    addEventListener("resize", () => { moveInk(); railFlow(); });
+
+    // drag pakai mouse (di HP cukup swipe biasa)
+    let down = false, sx = 0, sl = 0, moved = 0;
+    rail.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.target.closest("a")) return;
+      down = true; moved = 0; sx = e.clientX; sl = rail.scrollLeft;
+      rail.classList.add("dragging");
+    });
+    addEventListener("pointermove", (e) => {
+      if (!down) return;
+      const dx = e.clientX - sx;
+      moved = Math.max(moved, Math.abs(dx));
+      rail.scrollLeft = sl - dx;
+    });
+    addEventListener("pointerup", () => {
+      if (!down) return;
+      down = false;
+      rail.classList.remove("dragging");
+      if (moved > 6) goTo(railFlow.best || 0);
+    });
+    rail.addEventListener("click", (e) => {
+      if (moved > 6) { e.preventDefault(); moved = 0; return; }
+      if (e.target.closest("a")) return;
+      const s = e.target.closest(".slide");
+      if (!s) return;
+      if (+s.dataset.i !== railFlow.best) { goTo(+s.dataset.i); return; }
+      EventModal.open(railList[+s.dataset.i]);
+    });
+    rail.addEventListener("keydown", (e) => {
+      const s = e.target.closest(".slide");
+      if (s && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); EventModal.open(railList[+s.dataset.i]); }
+      if (e.key === "ArrowRight") { e.preventDefault(); goTo((railFlow.best || 0) + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); goTo((railFlow.best || 0) - 1); }
+    });
+    renderRail();
+    requestAnimationFrame(moveInk);
+  }
+
+  /* ---------- Rules: tampilan chat Discord ---------- */
+  function renderRulesChat() {
+    const box = $("#rulesChat");
+    if (!box) return;
+    const lead = D.staffTree.find((d) => d.lead && d.members.length) || D.staffTree.find((d) => d.members.length);
+    const author = lead ? { ...lead.members[0], role: lead.division, color: lead.color || "#e9e5dd" } : { name: "savoir", role: "Staff", color: "#e9e5dd" };
+    const t = fmt.time.format(new Date());
+    const msgs = [
+      { head: true, html: `Halo semua 👋 biar savoir tetap nyaman buat semua, baca rules di bawah ya <span class="mention">@everyone</span>` },
+      ...D.rules.map((r, i) => ({ html: `<b class="rn">${i + 1}.</b> <b>${esc(r.title)}</b><br /><span class="rb">${chanMention(r.body)}</span>` })),
+      { html: `Ada yang kurang jelas? Tanya staff aja ya ✦`, reacts: [["✅", 312], ["🫶", 148], ["🌙", 57]] },
+    ];
+    box.innerHTML = `
+      <header class="cw-head"><span class="dc-hash">#</span><b>📜 rules</b><span class="cw-topic">baca dulu sebelum ngobrol ✦</span><span class="cw-pin" title="Pinned">📌</span></header>
+      <div class="cw-body">
+        <div class="cw-day"><span>Hari ini</span></div>
+        ${msgs.map((m) => `
+        <div class="cw-msg ${m.head ? "head" : ""}">
+          ${m.head ? avatar(author, "cw-av") : `<time class="cw-side">${t}</time>`}
+          <div class="cw-content">
+            ${m.head ? `<div class="dc-head"><b class="cw-name" style="--rc:${esc(author.color)}">${esc(author.name)}</b><span class="cw-role" style="--rc:${esc(author.color)}">${esc(author.role)}</span><time>Hari ini pukul ${t}</time></div>` : ""}
+            <p>${m.html}</p>
+            ${m.reacts ? `<div class="cw-reacts">${m.reacts.map(([e, n]) => `<button class="cw-react" data-n="${n}" aria-label="Reaksi ${e}"><span>${e}</span><b>${n}</b></button>`).join("")}</div>` : ""}
+          </div>
+        </div>`).join("")}
+        <div class="cw-typing"><span class="dots"><i></i><i></i><i></i></span><b>${esc(author.name)}</b>&nbsp;sedang mengetik…</div>
+      </div>
+      <footer class="cw-input">🔒 Kamu nggak punya izin buat kirim pesan di channel ini.</footer>`;
+  }
+
+  function initRulesChat() {
+    const box = $("#rulesChat");
+    if (!box) return;
+    const body = $(".cw-body", box), items = $$(".cw-msg", box), typing = $(".cw-typing", box);
+    box.addEventListener("click", (e) => {
+      const r = e.target.closest(".cw-react");
+      if (!r) return;
+      const on = r.classList.toggle("me");
+      $("b", r).textContent = +r.dataset.n + (on ? 1 : 0);
+      if (on && !reduced) r.animate([{ transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 320, easing: "ease-out" });
+    });
+    if (reduced) { items.forEach((m) => m.classList.add("show")); return; }
+    let started = false;
+    const io = new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting || started) return;
+      started = true;
+      io.disconnect();
+      let k = 0;
+      const next = () => {
+        if (k >= items.length) { typing.classList.remove("on"); return; }
+        typing.classList.add("on");
+        body.scrollTop = body.scrollHeight;
+        setTimeout(() => {
+          items[k++].classList.add("show");
+          body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
+          next();
+        }, k === 0 ? 900 : 480);
+      };
+      next();
+    }, { threshold: 0.3 });
+    io.observe(box);
   }
 
   /* ---------- popup detail event ---------- */
@@ -661,7 +923,7 @@
       if (++ticks % 30 === 0) pick(); // cek status LIVE tiap 30 detik
       if (!target) return;
       let diff = Math.max(0, target.t - Date.now());
-      if (diff === 0) { pick(); renderEvents($(".tab.active").dataset.tab); return; }
+      if (diff === 0) { pick(); renderRail(); return; }
       const v = {
         d: Math.floor(diff / 864e5),
         h: Math.floor((diff / 36e5) % 24),
@@ -678,36 +940,6 @@
     };
     tick();
     setInterval(tick, 1000);
-  }
-
-  function initTabs() {
-    const tabs = $$(".tab");
-    const ink = $(".tab-ink");
-    const move = (t) => { ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translateX(${t.offsetLeft}px)`; };
-    tabs.forEach((t) =>
-      t.addEventListener("click", () => {
-        tabs.forEach((x) => x.classList.toggle("active", x === t));
-        move(t);
-        renderEvents(t.dataset.tab);
-      })
-    );
-    $("#eventList").addEventListener("click", (ev) => {
-      const b = ev.target.closest("[data-ics]");
-      if (b) { downloadIcs(shownEvents[+b.dataset.ics]); return; }
-      if (ev.target.closest("a")) return;
-      const card = ev.target.closest("[data-ev]");
-      if (card) EventModal.open(shownEvents[+card.dataset.ev]);
-    });
-    $("#eventList").addEventListener("keydown", (ev) => {
-      const card = ev.target.closest("[data-ev]");
-      if (card && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); EventModal.open(shownEvents[+card.dataset.ev]); }
-    });
-    // kalau belum ada event mendatang, langsung buka tab "Past"
-    const start = splitEvents().upcoming.length ? "upcoming" : "past";
-    tabs.forEach((x) => x.classList.toggle("active", x.dataset.tab === start));
-    requestAnimationFrame(() => move($(".tab.active")));
-    addEventListener("resize", () => move($(".tab.active")));
-    renderEvents(start);
   }
 
   /* ---------- card spotlight + staff tilt ---------- */
@@ -747,7 +979,7 @@
       const step = (now) => {
         const p = Math.min(1, (now - start) / dur);
         const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
-        el.textContent = Math.round(target * eased).toLocaleString("id-ID") + (p === 1 && el.dataset.count === "members" ? "+" : "");
+        el.textContent = Math.round(target * eased).toLocaleString("id-ID") + (p === 1 && el.dataset.count === "members" && !stats.live ? "+" : "");
         if (p < 1) requestAnimationFrame(step);
       };
       reduced ? (el.textContent = target.toLocaleString("id-ID")) : requestAnimationFrame(step);
@@ -755,11 +987,44 @@
     const io = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: 0.5 });
     els.forEach((el) => io.observe(el));
     $("#onlineNow").textContent = (stats.online || 0).toLocaleString("id-ID");
+
+    // refresh angka member & online tiap 60 detik (tanpa reload halaman)
+    setInterval(async () => {
+      if (document.hidden) return;
+      const c = await fetchCounts();
+      if (!c) return;
+      stats.members = c.members; stats.online = c.online; stats.live = true;
+      $("#onlineNow").textContent = c.online.toLocaleString("id-ID");
+      els.forEach((el) => {
+        if (el.dataset.count === "members" || el.dataset.count === "online") el.textContent = stats[el.dataset.count].toLocaleString("id-ID");
+      });
+    }, 60000);
   }
 
-  // optional live data from the Discord widget
+  // jumlah member & online live dari link invite (API publik Discord, tanpa token)
+  const inviteCode = () => (String(D.inviteUrl || "").match(/(?:discord\.gg|discord(?:app)?\.com\/invite)\/([\w-]+)/i) || [])[1];
+  async function fetchCounts() {
+    const code = inviteCode();
+    if (!code) return null;
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const r = await fetch(`https://discord.com/api/v10/invites/${encodeURIComponent(code)}?with_counts=true`, { signal: ctl.signal });
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (typeof j.approximate_member_count !== "number") return null;
+      return { members: j.approximate_member_count, online: j.approximate_presence_count || 0 };
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(to);
+    }
+  }
+
   async function loadStats() {
     const stats = { ...D.stats };
+    const live = await fetchCounts();
+    if (live) { stats.members = live.members; stats.online = live.online; stats.live = true; }
     // jumlah event yang sudah/sedang diadakan, dihitung dari data event
     stats.events = D.events.filter((e) => new Date(e.date).getTime() <= Date.now()).length;
     if (D.guildId) {
@@ -767,7 +1032,7 @@
         const r = await fetch(`https://discord.com/api/guilds/${D.guildId}/widget.json`);
         if (r.ok) {
           const j = await r.json();
-          if (typeof j.presence_count === "number") stats.online = j.presence_count;
+          if (!stats.live && typeof j.presence_count === "number") stats.online = j.presence_count;
           renderLive(j);
           if (!D.inviteUrl && j.instant_invite) { D.inviteUrl = j.instant_invite; $$("[data-invite]").forEach((a) => (a.href = j.instant_invite)); }
         }
@@ -1076,49 +1341,6 @@
       .find((e) => now >= e.t && now < e.t + (e.duration || 2) * 36e5) || null;
   }
 
-  /* ---------- poster wall (drag + efek coverflow) ---------- */
-  function initPosterWall() {
-    const wrap = $("#posterWallWrap"), wall = $("#posterWall");
-    const list = D.events.filter((e) => e.poster)
-      .map((e) => ({ ...e, t: new Date(e.date).getTime() }))
-      .sort((a, b) => b.t - a.t);
-    if (!list.length) return;
-    wall.innerHTML = list.map((e, i) => `
-      <button class="pw-item" data-i="${i}" aria-label="Detail ${esc(e.title)}">
-        <img src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" loading="lazy" draggable="false" />
-        <span class="pw-cap"><b>${esc(e.title)}</b><small>${fmt.full.format(new Date(e.t))}${e.t > Date.now() ? " · upcoming" : ""}</small></span>
-      </button>`).join("");
-    $$(".pw-item img", wall).forEach((img) => {
-      img.addEventListener("load", () => { wrap.hidden = false; flow(); });
-      img.addEventListener("error", () => img.closest(".pw-item").remove());
-    });
-
-    // coverflow: kartu miring tergantung posisinya dari tengah
-    function flow() {
-      if (reduced) return;
-      const mid = wall.getBoundingClientRect().left + wall.clientWidth / 2;
-      $$(".pw-item", wall).forEach((it) => {
-        const r = it.getBoundingClientRect();
-        const off = (r.left + r.width / 2 - mid) / wall.clientWidth; // -0.5 .. 0.5
-        it.style.setProperty("--ry", `${(-off * 28).toFixed(2)}deg`);
-        it.style.setProperty("--s", (1 - Math.min(0.12, Math.abs(off) * 0.18)).toFixed(3));
-      });
-    }
-    wall.addEventListener("scroll", () => requestAnimationFrame(flow), { passive: true });
-    addEventListener("resize", flow);
-
-    // drag pakai mouse
-    let down = false, sx = 0, sl = 0, moved = 0;
-    wall.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; down = true; moved = 0; sx = e.clientX; sl = wall.scrollLeft; wall.classList.add("dragging"); });
-    addEventListener("pointermove", (e) => { if (!down) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); wall.scrollLeft = sl - dx; });
-    addEventListener("pointerup", () => { down = false; wall.classList.remove("dragging"); });
-    wall.addEventListener("click", (e) => {
-      if (moved > 6) { e.preventDefault(); moved = 0; return; }
-      const it = e.target.closest(".pw-item");
-      if (it) EventModal.open(list[+it.dataset.i]);
-    });
-  }
-
   /* ---------- kartu member ---------- */
   const MC_COLORS = {
     moon:   { name: "Moonlight", c: ["#161a24", "#2f3a52", "#9db0d4"] },
@@ -1304,7 +1526,9 @@
   renderAll();
   splitWords();
   initHero();
-  initTabs();
+  initRail();
+  initDiscord();
+  initRulesChat();
   initCountdown();
   bindCards();
   initNav();
@@ -1315,7 +1539,6 @@
   initEasterEgg();
   initTheme();
   initBgToggle();
-  initPosterWall();
   initMemberCard();
   loadStats().then(initCounters);
 

@@ -139,9 +139,9 @@
       <div class="section-head">
         <span class="label reveal">01 — About</span>
         <h2 class="reveal">Bukan sekadar server.<br /><em>Tempat pulang.</em></h2>
-        <p class="lead reveal">Savoir dibangun buat orang-orang yang pengen punya circle online yang hangat, rame, tapi tetap nyaman. Ini yang bisa kamu temuin di dalam:</p>
+        <p class="lead reveal">Savoir dibangun buat orang-orang yang pengen punya circle online yang hangat, rame, tapi tetap nyaman. Coba klik channel-nya, ini yang bisa kamu temuin di dalam:</p>
       </div>
-      <div class="bento" id="bento"></div>
+      <div class="dc-app reveal" id="dcApp" aria-label="Tampilan server Savoir di Discord"></div>
     </section>
 
     <!-- EVENTS -->
@@ -166,17 +166,21 @@
         <a class="btn btn-solid btn-lg ne-join" id="neJoin" data-invite href="#" target="_blank" rel="noopener" hidden><span>Masuk ke Stage</span><span class="arrow">→</span></a>
       </div>
 
-      <div class="tabs reveal" role="tablist">
-        <button class="tab active" data-tab="upcoming" role="tab">Upcoming</button>
-        <button class="tab" data-tab="past" role="tab">Past</button>
-        <span class="tab-ink"></span>
+      <div class="rail-top reveal">
+        <div class="rail-filter" role="tablist" aria-label="Filter event">
+          <button class="rf active" data-f="all" role="tab">Semua</button>
+          <button class="rf" data-f="upcoming" role="tab">Upcoming</button>
+          <button class="rf" data-f="past" role="tab">Past</button>
+          <span class="rf-ink" aria-hidden="true"></span>
+        </div>
+        <div class="rail-nav">
+          <span class="rail-count" id="railCount">01 / 01</span>
+          <button class="rail-arrow" data-dir="-1" aria-label="Event sebelumnya">←</button>
+          <button class="rail-arrow" data-dir="1" aria-label="Event berikutnya">→</button>
+        </div>
       </div>
-      <div class="event-list" id="eventList"></div>
-
-      <div class="poster-wall-wrap" id="posterWallWrap" hidden>
-        <div class="pw-head"><span class="label">Poster wall</span><span class="pw-hint">geser / drag →</span></div>
-        <div class="poster-wall" id="posterWall"></div>
-      </div>
+      <div class="rail" id="evRail" aria-label="Poster event, geser ke samping"></div>
+      <div class="rail-dots" id="railDots" aria-hidden="true"></div>
     </section>
 
     <!-- STAFF -->
@@ -197,7 +201,7 @@
         <h2 class="reveal">Simpel aja.<br /><em>Saling jaga.</em></h2>
         <p class="lead reveal">Biar semua orang betah, ada beberapa aturan dasar yang wajib diikuti.</p>
       </div>
-      <ol class="rules" id="rulesList"></ol>
+      <div class="chat-win reveal" id="rulesChat" aria-label="Rules Savoir"></div>
     </section>
 
     <!-- FAQ -->

@@ -22,27 +22,28 @@ window.SAVOIR = {
   // Angka statis (dipakai kalau guildId kosong / gagal fetch).
   // "events" dihitung otomatis dari daftar event di bawah (event yang sudah/sedang jalan).
   stats: {
-    members: 1000,
-    online: 150,
+    members: 1488, // cadangan kalau API Discord gagal; angka asli diambil otomatis dari link invite
+    online: 317,
     channels: 42,
   },
 
   // Kata-kata yang jalan di marquee
   marquee: ["chill", "gaming", "music", "late night talks", "art", "movie night", "tournaments", "good vibes only"],
 
-  // Kategori / channel unggulan (bento grid)
+  // Kategori / channel unggulan, tampil sebagai mockup Discord di section About.
+  // channels = text channel, voice = voice/stage channel (opsional)
   features: [
-    { icon: "💭", title: "Main Lounge", tag: "#general-chat", size: "lg",
+    { icon: "💭", title: "Main Lounge", tag: "#general-chat", channels: ["general-chat", "international-chat", "confession"],
       desc: "Tempat nongkrong utama. Ngobrol santai di #general-chat, ketemu teman luar negeri di #international-chat, atau curhat diam-diam lewat #confession." },
-    { icon: "🎮", title: "Gaming", tag: "#gaming",
+    { icon: "🎮", title: "Gaming", tag: "#gaming", channels: ["gaming"],
       desc: "Cari teman mabar Mobile Legends, Valorant, Roblox, Free Fire, Genshin, sampai Minecraft. Ambil role game kamu, langsung ketemu squad." },
-    { icon: "🎧", title: "Voice & Music", tag: "#req-music",
+    { icon: "🎧", title: "Voice & Music", tag: "#req-music", channels: ["req-music"], voice: ["Join To Create", "Savoir Radio"],
       desc: "Bikin voice room sendiri lewat Join To Create, request lagu di #req-music, dan dengerin Savoir Radio yang nyala 24/7, lengkap dengan lirik, filter bassboost/nightcore/8D, dan music profile card." },
-    { icon: "🖤", title: "Community Hub", tag: "#whisper-wall",
+    { icon: "🖤", title: "Community Hub", tag: "#whisper-wall", channels: ["whisper-wall"],
       desc: "Bagiin konten dan link, cari moots, rayain ulang tahun bareng, atau tumpahin isi kepala di #whisper-wall. Yang ditulis di wall, tetap di wall." },
-    { icon: "🏆", title: "Levels & Roles", tag: "#monthly-leaderboard",
+    { icon: "🏆", title: "Levels & Roles", tag: "#monthly-leaderboard", channels: ["monthly-leaderboard"],
       desc: "Makin aktif, makin tinggi levelmu, dari Newcomer sampai Ascendant. Bersaing di leaderboard bulanan, rebut gelar Member of the Month, dan buka perks eksklusif buat Booster & Patron, termasuk custom role." },
-    { icon: "🎉", title: "Events & Giveaway", tag: "#giveaway", size: "full",
+    { icon: "🎉", title: "Events & Giveaway", tag: "#giveaway", channels: ["giveaway"], voice: ["STAGE"],
       desc: "Event seru di STAGE, giveaway rutin, plus bot mini game kayak OwO, Mudae, Tarot Daily, dan Flame Streak buat ngisi waktu." },
   ],
 
