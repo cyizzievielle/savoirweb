@@ -59,7 +59,7 @@ window.SAVOIR = {
       title: "By One All Mage",
       subtitle: "Lunox vs All Mage · Mobile Legends",
       type: "game",
-      date: "2026-12-19T19:30:00+07:00",
+      date: "2026-12-19T19:00:00+07:00",
       duration: 3,
       place: "Savoir #NewHome",
       tags: ["@Savoirist", "@Mobile Legends"],
