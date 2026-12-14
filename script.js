@@ -779,12 +779,12 @@
   /* ---------- Hall of Fame: Member of the Month + podium + leaderboard ---------- */
   const lvlTone = (lv) => {
     const t = String(lv || "").toLowerCase();
-    return t.includes("ascend") ? "ascend" : t.includes("newcomer") ? "new" : "mid";
+    return /ascend|legend|icon|elite|prestige/.test(t) ? "ascend" : t.includes("newcomer") ? "new" : "mid";
   };
-  const memAvatar = (m, cls = "") => avatar({ name: m.name, id: m.id, avatar: m.avatar }, cls);
+  const memAvatar = (m, cls = "") => avatar({ name: m.name, id: m.id, avatar: m.avatar || pf(m.id).avatar }, cls);
 
   function renderHall() {
-    const sec = $("#hall"), H = D.hall || {};
+    const sec = $("#hall"), H = window.SAVOIR_HALL || D.hall || {};
     const top = (H.top || []).filter((m) => m && m.name);
     if (!sec) return;
     if (!H.motm && !top.length) { sec.hidden = true; return; }
@@ -794,7 +794,7 @@
     const m = H.motm;
     $("#motm").innerHTML = m ? `
       <div class="motm-glow" aria-hidden="true"></div>
-      <span class="motm-badge">✦ Member of the Month</span>
+      <span class="motm-badge">${m.provisional ? "✦ Kandidat Member of the Month" : "✦ Member of the Month"}${m.month ? ` · ${esc(m.month)}` : ""}</span>
       ${memAvatar(m, "motm-av")}
       <h3>${esc(m.name)}</h3>
       <p class="motm-user">@${esc(m.user || "")}</p>
@@ -837,7 +837,7 @@
         if (reduced) { el.textContent = `${to.toLocaleString("id-ID")} XP`; return; }
         const t0 = performance.now();
         (function f(t) {
-          const k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+          const k = Math.max(0, Math.min(1, (t - t0) / 1400)), e = 1 - Math.pow(1 - k, 3);
           el.textContent = `${Math.round(to * e).toLocaleString("id-ID")} XP`;
           if (k < 1) requestAnimationFrame(f);
         })(t0);

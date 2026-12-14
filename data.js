@@ -235,7 +235,8 @@ See you tonight, everyone! 🌙`,
   },
 
   // ===== Hall of Fame =====
-  // Isi dengan data asli dari leaderboard bulanan server. Kalau motm kosong DAN top kosong, section disembunyikan.
+  // Data asli diambil otomatis dari database bot lewat: node tools/export-hall.mjs  (hasilnya hall.js).
+  // Blok di bawah ini cuma cadangan kalau hall.js nggak ada. Kalau motm kosong DAN top kosong, section disembunyikan.
   // id = Discord user ID (opsional, buat foto profil kalau orangnya ada di staff-profiles.js), avatar = path/URL foto (opsional)
   hall: {
     month: "Desember 2026",
