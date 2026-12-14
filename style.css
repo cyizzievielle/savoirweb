@@ -1374,3 +1374,11 @@ h2.words.reveal { opacity: 1; transform: none; }
 .dc-app { grid-template-rows: minmax(0, 1fr); }
 .dc-side, .dc-main, .dc-members { min-height: 0; }
 @media (max-width: 760px) { .dc-app { grid-template-rows: auto minmax(0, 1fr); } }
+/* CTA "Ready to savoir" dibikin lebih ringkas */
+.cta { margin-top: 120px; }
+.cta-inner { padding: clamp(40px, 6vw, 64px) 24px; border-radius: 26px; }
+.cta h2 { font-size: clamp(28px, 4.2vw, 48px); }
+.cta p { font-size: 16px; margin: 12px 0 0; }
+.cta .hero-actions { margin-top: 24px; }
+.cta-star { width: 28px; margin-bottom: 14px; }
+@media (max-width: 760px) { .cta { margin-top: 90px; } .cta .btn-lg { padding: 14px 22px; font-size: 15px; } }

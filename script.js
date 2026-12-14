@@ -1275,7 +1275,7 @@
     const w = $("#heroWord");
     w.innerHTML = w.textContent.split("").map((c, i) => `<span class="ch" style="transition-delay:${0.1 + i * 0.07}s">${c}</span>`).join("");
     if (reduced) return;
-    const logo = $(".hero-logo"), sub = $$(".hero-sub, .hero-actions, .hero .eyebrow");
+    const logo = $(".hero-logo"), sub = $$(".hero .hero-sub, .hero .hero-actions, .hero .eyebrow");
     let mx = 0, my = 0;
     // logo ikut kursor + pelan-pelan naik, mengecil & memudar saat discroll
     const apply = () => {
