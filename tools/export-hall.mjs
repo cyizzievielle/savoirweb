@@ -1,21 +1,23 @@
 // Ambil data Hall of Fame (Member of the Month + leaderboard bulanan) langsung dari database bot Savoir Assistant,
 // lalu tulis ke hall.js yang dibaca website.
 //
-// Pakai:   node tools/export-hall.mjs [path-ke-folder-bot]
-// Default folder bot: ../discord-js-bot (di sebelah folder website).
-// Butuh MONGO_CONNECTION dan BOT_TOKEN di file .env bot. Keduanya cuma dibaca, nggak pernah ditulis ke website.
+// Pakai di laptop:  node tools/export-hall.mjs [path-ke-folder-bot]
+//   Default folder bot: ../discord-js-bot (di sebelah folder website). MONGO_CONNECTION & BOT_TOKEN dibaca dari .env bot.
+// Pakai di GitHub Actions: MONGO_CONNECTION & BOT_TOKEN diisi dari GitHub Secrets, mongoose di-install oleh workflow.
+// Kedua rahasia itu cuma dibaca, nggak pernah ditulis ke website.
 
 import { createRequire } from "node:module";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const siteDir = path.resolve(here, "..");
 const botDir = path.resolve(process.argv[2] || path.join(siteDir, "..", "discord-js-bot"));
-const botRequire = createRequire(path.join(botDir, "package.json"));
-botRequire("dotenv").config({ path: path.join(botDir, ".env") });
-const mongoose = botRequire("mongoose");
+const hasBot = existsSync(path.join(botDir, "package.json"));
+const req = createRequire(hasBot ? path.join(botDir, "package.json") : path.join(siteDir, "package.json"));
+if (hasBot && !process.env.MONGO_CONNECTION) req("dotenv").config({ path: path.join(botDir, ".env") });
+const mongoose = req("mongoose");
 
 const GUILD_ID = "1574771888327229564";
 const TOP_N = 5;

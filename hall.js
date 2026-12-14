@@ -1,6 +1,6 @@
 // Dibuat otomatis oleh tools/export-hall.mjs dari database bot. Jangan diedit manual.
 window.SAVOIR_HALL = {
-  "updated": "2026-12-14T16:04:34.175Z",
+  "updated": "2026-12-14T16:08:31.741Z",
   "month": "Desember 2026",
   "levels": [
     "Newcomer",
@@ -54,9 +54,9 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/1445297962598142014/f693d0514c67109c974b83ca5e24197c.png?size=256",
         "id": "1445297962598142014",
         "level": "Lv 57 · Elite",
-        "value": 4771,
-        "valueText": "4.771 Pesan",
-        "subText": "108.195 XP"
+        "value": 4775,
+        "valueText": "4.775 Pesan",
+        "subText": "108.284 XP"
       },
       {
         "name": "𝓰𝓻𝓮𝔂𝔂𝓵𝓸𝓿𝓲𝓷𝓰𝓯𝔂𝓮𝓮",
@@ -74,19 +74,19 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/1417874565845225603/e3a6f41f69bd61a681d987c8c9409c2b.png?size=256",
         "id": "1417874565845225603",
         "level": "Lv 43 · Prestige",
-        "value": 2085,
-        "valueText": "2.085 Pesan",
-        "subText": "47.202 XP"
+        "value": 2093,
+        "valueText": "2.093 Pesan",
+        "subText": "47.372 XP"
       },
       {
-        "name": "Ramzy",
-        "user": "ramzyano",
-        "avatar": "https://cdn.discordapp.com/avatars/633920703523061760/dfbdcb25f7f53b256068f00dfc0ef911.png?size=256",
-        "id": "633920703523061760",
-        "level": "Lv 34 · Distinguished",
+        "name": "ejulia mirip marin",
+        "user": "basicinformationmeow",
+        "avatar": "https://cdn.discordapp.com/avatars/1379070832177057802/ba6c79060a7da71b29e1c8309a30a151.png?size=256",
+        "id": "1379070832177057802",
+        "level": "Lv 26 · Established",
         "value": 1411,
         "valueText": "1.411 Pesan",
-        "subText": "30.593 XP"
+        "subText": "31.632 XP"
       }
     ],
     "voice": [
@@ -96,8 +96,8 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/742382586898415666/5ac31501242d7c255ee91f45627f51c1.png?size=256",
         "id": "742382586898415666",
         "level": "Lv 12 · Familiar",
-        "value": 449176,
-        "valueText": "124j 46m",
+        "value": 449476,
+        "valueText": "124j 51m",
         "subText": "Total durasi VC"
       },
       {
@@ -106,8 +106,8 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/776022128092774410/753aff27bd88eaec7fd206a6ddd56d1b.png?size=256",
         "id": "776022128092774410",
         "level": "Lv 21 · Established",
-        "value": 444037,
-        "valueText": "123j 20m",
+        "value": 444337,
+        "valueText": "123j 25m",
         "subText": "Total durasi VC"
       },
       {
@@ -116,8 +116,8 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/753185323483136091/30d942ca79d7668169e8e860b022d826.png?size=256",
         "id": "753185323483136091",
         "level": "Lv 11 · Familiar",
-        "value": 441744,
-        "valueText": "122j 42m",
+        "value": 442044,
+        "valueText": "122j 47m",
         "subText": "Total durasi VC"
       },
       {
@@ -126,8 +126,8 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/1557477198292582408/e53e8ba066e8cfd4ffb8c681883ccf6c.png?size=256",
         "id": "1557477198292582408",
         "level": "Lv 18 · Familiar",
-        "value": 428643,
-        "valueText": "119j 4m",
+        "value": 428943,
+        "valueText": "119j 9m",
         "subText": "Total durasi VC"
       },
       {
@@ -136,8 +136,8 @@ window.SAVOIR_HALL = {
         "avatar": "https://cdn.discordapp.com/avatars/693643040539279360/54baa8e76d513e6370f169821cd1e44a.png?size=256",
         "id": "693643040539279360",
         "level": "Lv 11 · Familiar",
-        "value": 405334,
-        "valueText": "112j 35m",
+        "value": 405634,
+        "valueText": "112j 40m",
         "subText": "Total durasi VC"
       }
     ],
@@ -185,16 +185,6 @@ window.SAVOIR_HALL = {
         "subText": "Sejak 26 Nov 2026"
       },
       {
-        "name": "Joey65",
-        "user": "acidicshade44570",
-        "avatar": "",
-        "id": "1575281364029280327",
-        "level": "Lv 1 · Newcomer",
-        "value": 16,
-        "valueText": "16 Hari Boost",
-        "subText": "Sejak 28 Nov 2026"
-      },
-      {
         "name": "Zahir59",
         "user": "obsidianspike16568",
         "avatar": "",
@@ -205,11 +195,11 @@ window.SAVOIR_HALL = {
         "subText": "Sejak 28 Nov 2026"
       },
       {
-        "name": "Cameron59",
-        "user": "xenoraider84628",
-        "avatar": "",
-        "id": "1575303882332962981",
-        "level": "Lv 1 · Newcomer",
+        "name": "mac is in his feelings",
+        "user": "zvnzv",
+        "avatar": "https://cdn.discordapp.com/avatars/1452305007226650666/b2dbdff4fd4f0995d25664027aa0c4e6.png?size=256",
+        "id": "1452305007226650666",
+        "level": "Lv 18 · Familiar",
         "value": 16,
         "valueText": "16 Hari Boost",
         "subText": "Sejak 28 Nov 2026"
@@ -219,6 +209,16 @@ window.SAVOIR_HALL = {
         "user": "zane.mint_54244794",
         "avatar": "",
         "id": "1575297801095614544",
+        "level": "Lv 1 · Newcomer",
+        "value": 16,
+        "valueText": "16 Hari Boost",
+        "subText": "Sejak 28 Nov 2026"
+      },
+      {
+        "name": "Joey65",
+        "user": "acidicshade44570",
+        "avatar": "",
+        "id": "1575281364029280327",
         "level": "Lv 1 · Newcomer",
         "value": 16,
         "valueText": "16 Hari Boost",
@@ -243,9 +243,9 @@ window.SAVOIR_HALL = {
       "avatar": "https://cdn.discordapp.com/avatars/1445297962598142014/f693d0514c67109c974b83ca5e24197c.png?size=256",
       "id": "1445297962598142014",
       "level": "Lv 57 · Elite",
-      "value": 4771,
-      "valueText": "4.771 Pesan",
-      "subText": "108.195 XP"
+      "value": 4775,
+      "valueText": "4.775 Pesan",
+      "subText": "108.284 XP"
     },
     {
       "name": "𝓰𝓻𝓮𝔂𝔂𝓵𝓸𝓿𝓲𝓷𝓰𝓯𝔂𝓮𝓮",
@@ -263,19 +263,19 @@ window.SAVOIR_HALL = {
       "avatar": "https://cdn.discordapp.com/avatars/1417874565845225603/e3a6f41f69bd61a681d987c8c9409c2b.png?size=256",
       "id": "1417874565845225603",
       "level": "Lv 43 · Prestige",
-      "value": 2085,
-      "valueText": "2.085 Pesan",
-      "subText": "47.202 XP"
+      "value": 2093,
+      "valueText": "2.093 Pesan",
+      "subText": "47.372 XP"
     },
     {
-      "name": "Ramzy",
-      "user": "ramzyano",
-      "avatar": "https://cdn.discordapp.com/avatars/633920703523061760/dfbdcb25f7f53b256068f00dfc0ef911.png?size=256",
-      "id": "633920703523061760",
-      "level": "Lv 34 · Distinguished",
+      "name": "ejulia mirip marin",
+      "user": "basicinformationmeow",
+      "avatar": "https://cdn.discordapp.com/avatars/1379070832177057802/ba6c79060a7da71b29e1c8309a30a151.png?size=256",
+      "id": "1379070832177057802",
+      "level": "Lv 26 · Established",
       "value": 1411,
       "valueText": "1.411 Pesan",
-      "subText": "30.593 XP"
+      "subText": "31.632 XP"
     }
   ]
 };
