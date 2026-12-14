@@ -115,7 +115,7 @@ untuk setiap perempuan yang sedang bahagia, yang sedang kehilangan arah, yang se
       place: "Stage",
       tags: ["@Savoirist"],
       social: "TikTok",
-      poster: "assets/events/getting-to-know-savoir.jpg",
+      poster: "assets/events/getting-to-know-savoir.png",
       desc: "Ngobrol santai, kenalan dengan member, dan kenali server Savoir lebih dekat.",
       body: `Buat kalian yang masih baru maupun yang sudah lama bergabung, yuk luangkan waktu untuk berkumpul bersama! Kita akan saling mengenal lebih dekat, berbincang santai, mengenal lebih jauh tentang Savoir, dan tentunya menciptakan kenangan baru bersama.
 
