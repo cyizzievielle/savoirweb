@@ -123,6 +123,25 @@ Mari kita jadikan malam ini sebagai kesempatan untuk mengenal satu sama lain, me
 
 Let’s get closer and make new memories together! 🤍`,
     },
+    {
+      title: "Spirited Away Movie Night",
+      subtitle: "Nobar bareng Savoir",
+      type: "movie",
+      date: "2026-12-14T20:00:00+07:00",
+      duration: 3,
+      place: "Stage",
+      tags: ["@Savoirist"],
+      social: "TikTok",
+      poster: "assets/events/spirited-away.png",
+      desc: "Nobar Spirited Away bareng-bareng di Stage. Siapin camilan dan ajak teman!",
+      body: `Jangan lupa, hari ini kita akan mengadakan event Nobar Spirited Away! 🍿✨
+
+Siapkan camilan kalian, luangkan waktunya, dan ajak teman-teman lainnya untuk ikut menikmati petualangan seru bersama kita!
+
+Jangan sampai terlewat, ya! Mari kita habiskan malam ini dengan cerita, tawa, dan sedikit keajaiban bersama Savoir. 🤍
+
+See you tonight, everyone! 🌙`,
+    },
   ],
 
   // ---- Profil Discord staff (PP, banner, avatar decoration) ----

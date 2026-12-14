@@ -675,7 +675,7 @@
             <b class="gen-title">${esc(e.title)}</b>
             <span class="gen-date">${fmtDM.format(d).replace("/", ".")}</span>
           </div>
-          ${e.poster ? `<img src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}
+          ${e.poster ? `<img class="poster-bg" src="${esc(e.poster)}" alt="" aria-hidden="true" loading="lazy" draggable="false" onerror="this.remove()"><img class="poster" src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" loading="lazy" draggable="false" onerror="this.remove()">` : ""}
           <span class="st ${st}">${stLabel}</span>
         </div>
         <div class="slide-info">

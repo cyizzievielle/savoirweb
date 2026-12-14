@@ -1382,3 +1382,6 @@ h2.words.reveal { opacity: 1; transform: none; }
 .cta .hero-actions { margin-top: 24px; }
 .cta-star { width: 28px; margin-bottom: 14px; }
 @media (max-width: 760px) { .cta { margin-top: 90px; } .cta .btn-lg { padding: 14px 22px; font-size: 15px; } }
+/* poster asli tampil utuh (nggak kepotong), latarnya versi blur dari poster yang sama */
+.slide-art img.poster-bg { object-fit: cover; filter: blur(22px) saturate(1.2) brightness(.55); transform: scale(1.15); }
+.slide-art img.poster { object-fit: contain; }
