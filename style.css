@@ -1645,3 +1645,5 @@ html, body { overflow-x: clip; }
   .hall-tabs button { padding: 8px 8px; font-size: 12px; }
   .pod-xp { font-size: 10px; } .pod-sub { font-size: 9px; }
 }
+/* tanpa kartu Member of the Month: papan leaderboard lebar penuh */
+#hall .hall-grid { grid-template-columns: 1fr; max-width: 880px; margin-inline: auto; }

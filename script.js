@@ -821,21 +821,10 @@
     const sec = $("#hall"), H = window.SAVOIR_HALL || D.hall || {};
     const top = (H.top || []).filter((m) => m && m.name);
     if (!sec) return;
-    if (!H.motm && !top.length && !Object.values(H.boards || {}).some((b) => b?.length)) { sec.hidden = true; return; }
+    if (!top.length && !Object.values(H.boards || {}).some((b) => b?.length)) { sec.hidden = true; return; }
     sec.hidden = false;
     $("#hallMonth").textContent = H.month || "";
 
-    const m = H.motm;
-    $("#motm").innerHTML = m ? `
-      <div class="motm-glow" aria-hidden="true"></div>
-      <span class="motm-badge">${m.provisional ? "✦ Kandidat Member of the Month" : "✦ Member of the Month"}${m.month ? ` · ${esc(m.month)}` : ""}</span>
-      ${memAvatar(m, "motm-av")}
-      <h3>${esc(m.name)}</h3>
-      <p class="motm-user">@${esc(m.user || "")}</p>
-      ${m.level ? `<span class="lvl ${lvlTone(m.level)}">${esc(m.level)}</span>` : ""}
-      ${m.quote ? `<blockquote>“${esc(m.quote)}”</blockquote>` : ""}
-      ${m.stats?.length ? `<div class="motm-stats">${m.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>` : ""}` : "";
-    $("#motm").hidden = !m;
 
     renderBoard(H, hallCat(H));
     const tabs = $("#hallTabs"), cats = Object.keys(HALL_CATS).filter((k) => H.boards?.[k]?.length);
