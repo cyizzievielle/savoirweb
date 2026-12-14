@@ -1271,6 +1271,47 @@
   }
 
   /* ---------- hero ---------- */
+  /* ---------- hero: avatar melayang + chat bubble ---------- */
+  function initHeroFloat() {
+    const hero = $(".hero");
+    if (!hero || !window.SAVOIR_PROFILES) return;
+    const P = Object.values(window.SAVOIR_PROFILES).filter((p) => p.avatar);
+    const wrap = document.createElement("div");
+    wrap.className = "hero-float"; wrap.setAttribute("aria-hidden", "true");
+    const spots = [[8,22],[90,18],[4,62],[94,58],[16,86],[84,84],[26,10],[72,8]];
+    P.slice(0, spots.length).forEach((p, i) => {
+      const el = document.createElement("span");
+      el.className = "hf-av";
+      el.style.cssText = `left:${spots[i][0]}%;top:${spots[i][1]}%;--d:${(i * 0.7).toFixed(1)}s;--s:${(0.75 + (i % 3) * 0.2).toFixed(2)}`;
+      el.innerHTML = `<img src="${p.avatar}" alt="" loading="lazy" onerror="this.parentNode.remove()">`;
+      wrap.appendChild(el);
+    });
+    const lines = ["ada yang mabar ML? 🎮", "gn semua 🌙", "stage jam 8 yaa ✦", "req lagu dong 🎧", "welcome member baru! 👋", "nobar kapan lagi 🍿", "hari ini seru bgt 🫶"];
+    const bub = document.createElement("div");
+    bub.className = "hf-bubble";
+    wrap.appendChild(bub);
+    hero.prepend(wrap);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0;
+    const show = () => {
+      if (document.hidden) return;
+      const p = P[n % P.length], spot = spots[n % Math.min(P.length, spots.length)];
+      bub.innerHTML = `<img src="${p.avatar}" alt=""><span><b>${esc(p.globalName || "")}</b>${lines[n % lines.length]}</span>`;
+      const L = spot[0] < 50;
+      bub.style.left = L ? "4%" : "auto"; bub.style.right = L ? "auto" : "4%";
+      bub.style.top = (spot[1] > 50 ? 74 : 22) + "%";
+      bub.classList.remove("on"); void bub.offsetWidth; bub.classList.add("on");
+      n++;
+    };
+    setTimeout(show, 1800);
+    setInterval(show, 3600);
+    hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      wrap.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+      wrap.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+    });
+  }
+
   function initHero() {
     const w = $("#heroWord");
     w.innerHTML = w.textContent.split("").map((c, i) => `<span class="ch" style="transition-delay:${0.1 + i * 0.07}s">${c}</span>`).join("");
@@ -1526,6 +1567,7 @@
   renderAll();
   splitWords();
   initHero();
+  initHeroFloat();
   initRail();
   initDiscord();
   initRulesChat();
