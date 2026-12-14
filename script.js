@@ -1,0 +1,1329 @@
+/* ============ SAVOIR — interactions ============ */
+(() => {
+  const D = window.SAVOIR;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(pointer: fine)").matches;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const STAR = '<svg viewBox="0 0 24 24"><use href="#star"/></svg>';
+
+  document.body.classList.add("loading");
+
+  /* ---------- LED dot-matrix background ---------- */
+  const Matrix = (() => {
+    const cv = $("#matrix");
+    const ctx = cv.getContext("2d");
+    const sc = document.createElement("canvas"); // 1 pixel = 1 LED
+    const sctx = sc.getContext("2d");
+    const CELL = 12; // css px per LED
+    let dpr = 1, W = 0, H = 0, cols = 0, rows = 0, cellPx = 0, pattern = null;
+    const mouse = { x: -999, y: -999, tx: -999, ty: -999, on: 0 };
+    const ripples = [];
+
+    // slow drifting light blobs (warm white + cream + steel blue + teal like the logo)
+    const blobs = [
+      { c: [255, 246, 230], r: 0.42, a: 0.42, fx: 0.07, fy: 0.05, px: 0.82, py: 0.18, ax: 0.18, ay: 0.12 },
+      { c: [230, 205, 170], r: 0.38, a: 0.36, fx: 0.05, fy: 0.08, px: 0.08, py: 0.68, ax: 0.12, ay: 0.16 },
+      { c: [125, 145, 190], r: 0.36, a: 0.18, fx: 0.04, fy: 0.03, px: 0.45, py: 0.15, ax: 0.25, ay: 0.1 },
+      { c: [80, 175, 190], r: 0.22, a: 0.28, fx: 0.09, fy: 0.06, px: 0.95, py: 0.5, ax: 0.06, ay: 0.2 },
+      { c: [200, 185, 165], r: 0.3, a: 0.22, fx: 0.06, fy: 0.07, px: 0.3, py: 0.95, ax: 0.2, ay: 0.08 },
+    ];
+
+    // palet per tema: gelap = titik nyala lembut, terang = titik tinta samar di atas krem
+    const THEMES = {
+      dark: { base: "rgb(14,15,18)", op: "lighter", mouse: [255, 250, 240, 0.22], ripple: "255,248,235", rippleA: 0.4,
+        blobs: [[255, 246, 230, 0.42], [230, 205, 170, 0.36], [125, 145, 190, 0.18], [80, 175, 190, 0.28], [200, 185, 165, 0.22]] },
+      light: { base: "rgb(226,220,208)", op: "source-over", mouse: [70, 60, 45, 0.12], ripple: "70,60,45", rippleA: 0.28,
+        blobs: [[120, 96, 62, 0.2], [150, 120, 80, 0.18], [80, 100, 140, 0.14], [40, 120, 130, 0.14], [130, 115, 95, 0.12]] },
+    };
+    let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      cellPx = Math.max(4, Math.round(CELL * dpr));
+      cols = Math.ceil(cv.width / cellPx); rows = Math.ceil(cv.height / cellPx);
+      sc.width = cols; sc.height = rows;
+
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = cellPx;
+      const t = tile.getContext("2d");
+      const s = cellPx * 0.5, o = (cellPx - s) / 2, rr = s * 0.28;
+      t.fillStyle = "#fff";
+      t.beginPath();
+      t.roundRect ? t.roundRect(o, o, s, s, rr) : t.rect(o, o, s, s);
+      t.fill();
+      pattern = ctx.createPattern(tile, "repeat");
+      if (reduced) draw(8);
+    }
+
+    function glow(x, y, r, c, a) {
+      const g = sctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`);
+      g.addColorStop(0.45, `rgba(${c[0]},${c[1]},${c[2]},${a * 0.45})`);
+      g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
+      sctx.fillStyle = g;
+      sctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    function draw(t) {
+      const span = Math.max(cols, rows);
+      const scrollShift = Math.sin((scrollY / H) * 0.6) * rows * 0.18;
+      sctx.globalCompositeOperation = "source-over";
+      const P = THEMES[theme];
+      sctx.fillStyle = P.base;
+      sctx.fillRect(0, 0, cols, rows);
+      sctx.globalCompositeOperation = P.op;
+
+      for (const [i, b] of blobs.entries()) {
+        const [cr, cg, cb, ca] = P.blobs[i];
+        const x = (b.px + Math.sin(t * b.fx) * b.ax) * cols;
+        const y = (b.py + Math.cos(t * b.fy) * b.ay) * rows - scrollShift;
+        const breathe = 1 + Math.sin(t * b.fx * 3) * 0.12;
+        glow(x, y, b.r * span * breathe, [cr, cg, cb], ca);
+      }
+
+      // cursor light
+      mouse.x += (mouse.tx - mouse.x) * 0.12;
+      mouse.y += (mouse.ty - mouse.y) * 0.12;
+      if (mouse.on > 0.01) glow(mouse.x / CELL, mouse.y / CELL, 11, P.mouse, P.mouse[3] * mouse.on);
+
+      // click ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const r = ripples[i];
+        r.rad += 0.9; r.life -= 0.012;
+        if (r.life <= 0) { ripples.splice(i, 1); continue; }
+        const R = r.rad + 3;
+        const g = sctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, R);
+        const inner = Math.max(0, (r.rad - 2.5) / R);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(inner, "rgba(255,255,255,0)");
+        g.addColorStop(r.rad / R, `rgba(${P.ripple},${r.life * P.rippleA})`);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        sctx.fillStyle = g;
+        sctx.fillRect(r.x - R, r.y - R, R * 2, R * 2);
+      }
+
+      // upscale (each small pixel -> one LED cell) then punch dots
+      ctx.globalCompositeOperation = "source-over";
+      ctx.imageSmoothingEnabled = true; // halus, tanpa kedip per kotak
+      ctx.drawImage(sc, 0, 0, cols * cellPx, rows * cellPx);
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+
+    let enabled = true, running = false;
+    function loop(ms) {
+      if (!enabled) { running = false; return; }
+      draw(ms / 1000);
+      requestAnimationFrame(loop);
+    }
+    function start() { if (!running && enabled && !reduced) { running = true; requestAnimationFrame(loop); } }
+
+    // makin ke bawah (area konten), background makin redup biar teks enak dibaca
+    function dimOnScroll() {
+      const k = Math.min(1, scrollY / (H * 0.8));
+      cv.style.opacity = enabled ? String(1 - k * 0.6) : "0";
+    }
+
+    function setEnabled(on) {
+      enabled = on;
+      document.body.classList.toggle("calm", !on);
+      try { localStorage.setItem("savoir-bg", on ? "on" : "off"); } catch (_) {}
+      dimOnScroll();
+      if (on) start();
+    }
+
+    function init() {
+      resize();
+      addEventListener("resize", resize);
+      addEventListener("scroll", dimOnScroll, { passive: true });
+      let saved = null;
+      try { saved = localStorage.getItem("savoir-bg"); } catch (_) {}
+      if (saved === "off") { enabled = false; document.body.classList.add("calm"); }
+      dimOnScroll();
+      addEventListener("pointermove", (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; if (mouse.x < -900) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.on = 1; }, { passive: true });
+      document.addEventListener("pointerleave", () => (mouse.on = 0));
+      addEventListener("pointerdown", (e) => {
+        if (e.target.closest("a, button")) return;
+        ripples.push({ x: e.clientX / CELL, y: e.clientY / CELL, rad: 0, life: 1 });
+      });
+      start();
+    }
+    function setTheme(t) { theme = t; if (!running) draw(performance.now() / 1000); }
+    return { init, setEnabled, isEnabled: () => enabled, setTheme };
+  })();
+
+  /* ---------- render content ---------- */
+  function renderAll() {
+    // invite links
+    $$("[data-invite]").forEach((a) => (a.href = D.inviteUrl));
+
+    // marquee (duplicated for seamless loop)
+    const words = D.marquee.map((w) => `<span>${esc(w)} ${STAR}</span>`).join("");
+    $("#marquee").innerHTML = words + words;
+
+    // bento
+    $("#bento").innerHTML = D.features
+      .map((f, i) => `
+        <article class="card feature reveal ${f.size || ""}" style="--d:${(i % 3) * 0.08}s">
+          <span class="tag">${esc(f.tag)}</span>
+          <div class="icon">${f.icon === "✦" ? `<span style="width:22px;display:block">${STAR}</span>` : esc(f.icon)}</div>
+          <h3>${esc(f.title)}</h3>
+          <p>${esc(f.desc)}</p>
+        </article>`)
+      .join("");
+
+    // staff tree
+    renderStaffTree();
+
+    // rules
+    $("#rulesList").innerHTML = D.rules
+      .map((r, i) => `
+        <li class="card rule reveal" style="--d:${i * 0.05}s">
+          <span class="num">${String(i + 1).padStart(2, "0")}</span>
+          <h3>${esc(r.title)}</h3>
+          <p>${esc(r.body)}</p>
+        </li>`)
+      .join("");
+
+    // faq
+    $("#faqList").innerHTML = D.faq
+      .map((f, i) => `
+        <div class="card qa reveal" style="--d:${i * 0.05}s">
+          <button aria-expanded="false"><span>${esc(f.q)}</span><span class="plus"></span></button>
+          <div class="ans"><div><p>${esc(f.a)}</p></div></div>
+        </div>`)
+      .join("");
+    $$(".qa button").forEach((b) =>
+      b.addEventListener("click", () => {
+        const qa = b.parentElement;
+        const open = !qa.classList.contains("open");
+        $$(".qa.open").forEach((o) => { o.classList.remove("open"); $("button", o).setAttribute("aria-expanded", "false"); });
+        qa.classList.toggle("open", open);
+        b.setAttribute("aria-expanded", String(open));
+      })
+    );
+
+    $("#year").textContent = new Date().getFullYear();
+    if (D.founded) $("#est").textContent = "Est. " + new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date(D.founded + "-01T00:00:00"));
+    $("#socials").innerHTML = (D.socials || []).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.label)} <span>${esc(x.handle)}</span></a>`).join("");
+  }
+
+  /* ---------- staff tree ---------- */
+  const AV_GRAD = [
+    "linear-gradient(135deg,#f4f1ea,#9aa3b5)",
+    "linear-gradient(135deg,#efe2c8,#8a7458)",
+    "linear-gradient(135deg,#b4c2de,#4a5a7a)",
+    "linear-gradient(135deg,#9fdbe2,#2f6b73)",
+  ];
+  const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7);
+
+  const initialsOf = (name) => {
+    const letters = [...name.replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, "")];
+    return (letters.length ? letters.slice(0, 2).join("") : "✦").toUpperCase();
+  };
+  const gradOf = (user) => AV_GRAD[hash(user) % AV_GRAD.length];
+
+  function memberNode(m) {
+    const g = gradOf(m.user);
+    return `
+      <button class="node member-node" data-user="${esc(m.user)}" data-id="${esc(m.id || "")}" aria-label="Lihat profil ${esc(m.name)}">
+        <span class="banner" style="--bn:${g}">${m.banner ? `<img src="${esc(m.banner)}" alt="" loading="lazy" />` : ""}</span>
+        <span class="pfp">
+          <span class="avatar sm" style="background:${g}">
+            ${m.avatar ? `<img src="${esc(m.avatar)}" alt="" loading="lazy" />` : `<span class="ini">${esc(initialsOf(m.name))}</span>`}
+          </span>
+          <img class="deco" alt="" hidden />
+        </span>
+        <span class="who"><b>${esc(m.name)}</b><small>@${esc(m.user)}</small></span>
+        <span class="view-hint">Lihat profil →</span>
+      </button>`;
+  }
+
+  /* ---------- Discord profile data ----------
+     proxy (pp + banner + deco) and Lanyard (pp + deco + live presence) are fetched together and merged. */
+  const CDN = "https://cdn.discordapp.com";
+  const profileCache = new Map();
+  const validId = (id) => /^\d{15,22}$/.test(id || "");
+  function normalize(u) {
+    if (!u || !u.id) return {};
+    const ext = (h) => (h && h.startsWith("a_") ? "gif" : "png");
+    const decoAsset = u.avatar_decoration_data?.asset || u.avatar_decoration?.asset || null;
+    const g = u.guild_id ? `${CDN}/guilds/${u.guild_id}/users/${u.id}` : null;
+    return {
+      globalName: u.guild_nick || u.global_name || u.display_name || null,
+      // profil khusus server (dari bot) diutamakan, lalu profil global
+      avatar: g && u.guild_avatar ? `${g}/avatars/${u.guild_avatar}.${ext(u.guild_avatar)}?size=256`
+        : u.avatar ? `${CDN}/avatars/${u.id}/${u.avatar}.${ext(u.avatar)}?size=256` : null,
+      banner: g && u.guild_banner ? `${g}/banners/${u.guild_banner}.${ext(u.guild_banner)}?size=600`
+        : u.banner ? `${CDN}/banners/${u.id}/${u.banner}.${ext(u.banner)}?size=600` : null,
+      color: typeof u.accent_color === "number" ? "#" + u.accent_color.toString(16).padStart(6, "0") : (u.banner_color || null),
+      deco: decoAsset ? `${CDN}/avatar-decoration-presets/${decoAsset}.png?size=240&passthrough=true` : null,
+    };
+  }
+  async function getJSON(url) {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  async function fetchLanyard(id) {
+    if (!D.useLanyard) return null;
+    try { const j = await getJSON(`https://api.lanyard.rest/v1/users/${id}`); return j.success ? j.data : null; }
+    catch (_) { return null; }
+  }
+  function fetchProfile(id, fresh = false) {
+    if (fresh || !profileCache.has(id)) {
+      profileCache.set(id, (async () => {
+        const [proxy, lanyard] = await Promise.all([
+          D.discordProxy ? getJSON(D.discordProxy.replace("{id}", id)).catch(() => null) : null,
+          fetchLanyard(id),
+        ]);
+        const a = normalize(proxy), b = normalize(lanyard?.discord_user);
+        const s = (window.SAVOIR_PROFILES || {})[id] || {}; // hasil tools/fetch-discord.mjs (pakai bot)
+        const merged = {};
+        // PP & deco: Lanyard (live) dulu → proxy → file statis. Banner & warna: proxy → file statis (Lanyard nggak punya).
+        for (const k of ["globalName", "avatar", "deco"]) merged[k] = b[k] || a[k] || s[k] || null;
+        for (const k of ["banner", "color"]) merged[k] = a[k] || s[k] || b[k] || null;
+        merged.presence = lanyard; // null kalau user belum join server Lanyard
+        return merged;
+      })());
+    }
+    return profileCache.get(id);
+  }
+  function loadImg(src) {
+    return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(src); i.onerror = rej; i.src = src; });
+  }
+  const staffByUser = () => {
+    const map = new Map();
+    D.staffTree.forEach((d) => d.members.forEach((m) => {
+      if (!map.has(m.user)) map.set(m.user, { ...m, roles: [] });
+      map.get(m.user).roles.push({ name: d.division, color: d.color || "#f4f1ea" });
+    }));
+    return map;
+  };
+
+  function hydrateProfiles() {
+    const manual = staffByUser();
+    $$(".member-node").forEach(async (n) => {
+      const id = n.dataset.id;
+      if (!validId(id)) return;
+      const p = await fetchProfile(id);
+      const m = manual.get(n.dataset.user) || {};
+      const av = $(".avatar", n), bn = $(".banner", n), deco = $(".deco", n);
+      if (!m.avatar && p.avatar) loadImg(p.avatar).then((s) => { av.innerHTML = `<img src="${s}" alt="" />`; }).catch(() => {});
+      if (!m.banner && p.banner) loadImg(p.banner).then((s) => { bn.innerHTML = `<img src="${s}" alt="" />`; }).catch(() => {});
+      else if (!m.banner && p.color) bn.style.setProperty("--bn", p.color);
+      if (p.deco) loadImg(p.deco).then((s) => { deco.src = s; deco.hidden = false; }).catch(() => {});
+    });
+  }
+
+  /* ---------- Discord-style profile popup ---------- */
+  const Profile = (() => {
+    const modal = $("#pmodal");
+    let timer = null, lastFocus = null, openUser = null;
+    const STATUS = { online: "Online", idle: "Idle", dnd: "Jangan diganggu", offline: "Offline" };
+    const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    const elapsed = (start) => { const s = Math.floor((Date.now() - start) / 1000); const h = Math.floor(s / 3600); return `${h ? h + ":" : ""}${String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")} berlalu`; };
+    const assetUrl = (appId, key) => {
+      if (!key) return null;
+      if (key.startsWith("mp:")) return `https://media.discordapp.net/${key.slice(3)}`;
+      if (key.startsWith("spotify:")) return `https://i.scdn.co/image/${key.slice(8)}`;
+      return appId ? `${CDN}/app-assets/${appId}/${key}.png` : null;
+    };
+
+    function renderActivity(pr) {
+      const wrap = $("#pmActWrap"), box = $("#pmAct"), title = $("#pmActTitle");
+      clearInterval(timer);
+      if (!pr) { wrap.hidden = true; return; }
+      if (pr.listening_to_spotify && pr.spotify) {
+        const s = pr.spotify;
+        title.textContent = "Lagi dengerin Spotify";
+        box.innerHTML = `
+          <div class="act">
+            <img class="act-art" src="${esc(s.album_art_url)}" alt="" onerror="this.style.visibility='hidden'" />
+            <div class="act-info"><b>${esc(s.song)}</b><span>oleh ${esc(s.artist)}</span><span>di ${esc(s.album)}</span></div>
+          </div>
+          <div class="sp-bar"><i id="spFill"></i></div>
+          <div class="sp-time"><span id="spNow">0:00</span><span>${mmss(s.timestamps.end - s.timestamps.start)}</span></div>`;
+        const tick = () => {
+          const dur = s.timestamps.end - s.timestamps.start, now = Math.min(dur, Date.now() - s.timestamps.start);
+          $("#spFill").style.width = (now / dur) * 100 + "%";
+          $("#spNow").textContent = mmss(now);
+        };
+        tick(); timer = setInterval(tick, 1000);
+        wrap.hidden = false;
+        return;
+      }
+      const game = (pr.activities || []).find((a) => a.type === 0 || a.type === 1 || a.type === 3);
+      if (!game) { wrap.hidden = true; return; }
+      title.textContent = game.type === 1 ? "Lagi streaming" : game.type === 3 ? "Lagi nonton" : "Lagi main";
+      const art = assetUrl(game.application_id, game.assets?.large_image);
+      box.innerHTML = `
+        <div class="act">
+          ${art ? `<img class="act-art" src="${esc(art)}" alt="" onerror="this.style.visibility='hidden'" />` : `<div class="act-art ph">🎮</div>`}
+          <div class="act-info"><b>${esc(game.name)}</b>${game.details ? `<span>${esc(game.details)}</span>` : ""}${game.state ? `<span>${esc(game.state)}</span>` : ""}${game.timestamps?.start ? `<span id="gmTime"></span>` : ""}</div>
+        </div>`;
+      if (game.timestamps?.start) {
+        const tick = () => { const el = $("#gmTime"); if (el) el.textContent = elapsed(game.timestamps.start); };
+        tick(); timer = setInterval(tick, 1000);
+      }
+      wrap.hidden = false;
+    }
+
+    function applyProfile(m, p) {
+      const g = gradOf(m.user);
+      const banner = m.banner || p.banner;
+      const bn = $("#pmBanner");
+      bn.style.setProperty("--bn", p.color || g);
+      bn.innerHTML = banner ? `<img src="${esc(banner)}" alt="" />` : "";
+      const av = $("#pmAvatar");
+      av.style.background = g;
+      const avatar = m.avatar || p.avatar;
+      av.innerHTML = avatar ? `<img src="${esc(avatar)}" alt="" />` : `<span>${esc(initialsOf(m.name))}</span>`;
+      const deco = $("#pmDeco");
+      deco.hidden = !p.deco;
+      if (p.deco) deco.src = p.deco;
+
+      const pr = p.presence;
+      const st = $("#pmStatus");
+      st.hidden = !pr;
+      if (pr) { st.dataset.s = pr.discord_status; st.title = STATUS[pr.discord_status] || ""; }
+
+      const custom = pr?.activities?.find((a) => a.type === 4);
+      const cs = $("#pmCustom");
+      // bio: dari data.js, atau dari Lanyard KV (staff ketik ".set bio ..." ke bot Lanyard)
+      const bio = m.bio || pr?.kv?.bio || "";
+      $("#pmBioWrap").hidden = !bio;
+      $("#pmBio").textContent = bio;
+
+      cs.hidden = !custom || (!custom.state && !custom.emoji);
+      cs.innerHTML = "";
+      if (custom) {
+        const em = custom.emoji?.id
+          ? `<img src="${CDN}/emojis/${custom.emoji.id}.${custom.emoji.animated ? "gif" : "png"}?size=32" alt="" />`
+          : esc(custom.emoji?.name || "");
+        cs.innerHTML = `${em} <span>${esc(custom.state || "")}</span>`;
+      }
+      renderActivity(pr);
+    }
+
+    function open(user) {
+      const m = staffByUser().get(user);
+      if (!m) return;
+      openUser = user;
+      lastFocus = document.activeElement;
+      $("#pmName").textContent = m.name;
+      $("#pmUser").textContent = "@" + m.user;
+      $("#pmRoles").innerHTML = m.roles.map((r) => `<span class="pm-role"><i style="background:${esc(r.color)}"></i>${esc(r.name)}</span>`).join("");
+      $("#pmBioWrap").hidden = !m.bio;
+      $("#pmBio").textContent = m.bio || "";
+      const link = $("#pmLink");
+      if (validId(m.id)) { link.href = `https://discord.com/users/${m.id}`; link.classList.remove("disabled"); }
+      else { link.removeAttribute("href"); link.classList.add("disabled"); }
+      applyProfile(m, {});
+      modal.hidden = false;
+      requestAnimationFrame(() => modal.classList.add("show"));
+      document.body.style.overflow = "hidden";
+      $(".pm-close", modal).focus();
+      if (validId(m.id)) fetchProfile(m.id, true).then((p) => { if (openUser === user) applyProfile(m, p); });
+    }
+    function close() {
+      openUser = null;
+      clearInterval(timer);
+      modal.classList.remove("show");
+      document.body.style.overflow = "";
+      setTimeout(() => (modal.hidden = true), 300);
+      lastFocus?.focus();
+    }
+    modal.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
+    return { open };
+  })();
+
+  function renderStaffTree() {
+    const tree = D.staffTree;
+    const lead = tree.filter((d) => d.lead);
+    const divs = tree.filter((d) => !d.lead);
+    const people = staffByUser();
+    const filled = tree.filter((d) => d.members.length).length;
+
+    $("#staffMetrics").innerHTML = `
+      <div><b>${people.size}</b><span>Staff</span></div>
+      <div><b>${filled}<i>/${tree.length}</i></b><span>Divisions</span></div>`;
+
+    const tier = (d, i) => `
+      <div class="tier reveal" style="--d:${i * 0.12}s; --rc:${esc(d.color || "#f4f1ea")}">
+        <span class="tier-label">${esc(d.division)}</span>
+        <div class="tier-nodes">${d.members.map(memberNode).join("") || `<span class="vacant">Belum ada staff aktif</span>`}</div>
+      </div>`;
+
+    const branch = (d, i) => `
+      <div class="branch reveal" style="--d:${0.1 + i * 0.08}s; --rc:${esc(d.color || "#f4f1ea")}">
+        <div class="card division ${d.members.length ? "" : "empty-div"}">
+          <div class="div-head">
+            <span class="div-name">${esc(d.division)}</span>
+            <span class="div-count">${d.members.length}</span>
+          </div>
+          <div class="div-members">
+            ${d.members.map(memberNode).join("") || `<span class="vacant">Belum ada staff aktif di divisi ini</span>`}
+          </div>
+        </div>
+      </div>`;
+
+    $("#staffTree").innerHTML = `
+      <div class="tree-root reveal"><span class="brand-word">savoir</span>${STAR}</div>
+      <div class="tree-lead">${lead.map(tier).join("")}</div>
+      <div class="tree-branches">${divs.map(branch).join("")}</div>`;
+
+    $$(".member-node").forEach((n) => n.addEventListener("click", () => Profile.open(n.dataset.user)));
+    hydrateProfiles();
+  }
+
+  /* ---------- events ---------- */
+  const fmt = {
+    day: new Intl.DateTimeFormat("id-ID", { day: "2-digit", timeZone: "Asia/Jakarta" }),
+    mon: new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "Asia/Jakarta" }),
+    full: new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }),
+    time: new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }),
+  };
+  const typeLabel = { community: "Community", sharing: "Sharing", game: "Gaming", music: "Music", movie: "Movie", talk: "Talk", art: "Art" };
+
+  function splitEvents() {
+    const now = Date.now();
+    const all = D.events.map((e) => ({ ...e, t: new Date(e.date).getTime() }));
+    return {
+      // event yang lagi berlangsung tetap di "upcoming" sampai selesai
+      upcoming: all.filter((e) => evEnd(e) > now).sort((a, b) => a.t - b.t),
+      past: all.filter((e) => evEnd(e) <= now).sort((a, b) => b.t - a.t),
+    };
+  }
+
+  /* add-to-calendar helpers */
+  const calStamp = (t) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const evEnd = (e) => e.t + (e.duration || 2) * 36e5;
+  const evDetails = (e) => `${e.desc}\n\nHost: ${e.host}\nTempat: ${e.place}\nJoin: ${D.inviteUrl}`;
+  function gcalUrl(e) {
+    const p = new URLSearchParams({
+      action: "TEMPLATE",
+      text: `${e.title} · Savoir`,
+      dates: `${calStamp(e.t)}/${calStamp(evEnd(e))}`,
+      details: evDetails(e),
+      location: `Savoir Discord — ${e.place}`,
+    });
+    return `https://calendar.google.com/calendar/render?${p}`;
+  }
+  function downloadIcs(e) {
+    const x = (s) => String(s).replace(/\\/g, "\\\\").replace(/[,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+    const ics = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Savoir//Events//ID", "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:${calStamp(e.t)}-${hash(e.title)}@savoir`,
+      `DTSTAMP:${calStamp(Date.now())}`,
+      `DTSTART:${calStamp(e.t)}`,
+      `DTEND:${calStamp(evEnd(e))}`,
+      `SUMMARY:${x(e.title + " · Savoir")}`,
+      `DESCRIPTION:${x(evDetails(e))}`,
+      `LOCATION:${x("Savoir Discord — " + e.place)}`,
+      "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${x(e.title)} mulai 30 menit lagi`, "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    a.download = e.title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "-").toLowerCase() + ".ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("Event tersimpan, ada pengingat 30 menit sebelum mulai ✦");
+  }
+  let shownEvents = [];
+
+  function renderEvents(which) {
+    const list = splitEvents()[which];
+    shownEvents = list;
+    const el = $("#eventList");
+    if (!list.length) {
+      el.innerHTML = `<div class="card empty">Belum ada event di sini. Stay tuned ✦</div>`;
+      return;
+    }
+    el.innerHTML = list
+      .map((e, i) => {
+        const d = new Date(e.t);
+        return `
+        <article class="card event event-enter ${which === "past" ? "past" : ""} ${e.poster ? "has-poster" : ""}" style="--d:${i * 0.06}s" data-ev="${i}" tabindex="0" role="button" aria-label="Detail event ${esc(e.title)}">
+          <div class="ev-date"><b>${fmt.day.format(d)}</b><span>${fmt.mon.format(d).replace(".", "")}</span></div>
+          <div class="ev-body">
+            <h4>${esc(e.title)}${e.subtitle ? ` <small>${esc(e.subtitle)}</small>` : ""}</h4>
+            <p>${esc(e.desc)}</p>
+            <div class="ev-meta"><span>⏱ ${fmt.time.format(d)} WIB</span><span>📍 ${esc(e.place)}</span>${e.host ? `<span>🎙 ${esc(e.host)}</span>` : ""}${e.social ? `<span>📱 ${esc(e.social)}</span>` : ""}</div>
+            ${which === "upcoming" && e.t <= Date.now() ? `
+            <div class="ev-actions"><a class="ev-btn ev-live" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">● Live sekarang, gabung →</a></div>` : which === "upcoming" ? `
+            <div class="ev-actions">
+              <a class="ev-btn" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Google Calendar</a>
+              <button class="ev-btn" data-ics="${i}">⬇ Simpan .ics</button>
+            </div>` : ""}
+          </div>
+          <div class="ev-side">
+            ${e.poster ? `<img class="ev-thumb" src="${esc(e.poster)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+            <span class="ev-type" data-t="${esc(e.type)}">${esc(typeLabel[e.type] || e.type)}</span>
+          </div>
+        </article>`;
+      })
+      .join("");
+    bindCards(el);
+  }
+
+  /* ---------- popup detail event ---------- */
+  const EventModal = (() => {
+    const m = $("#evmodal");
+    let lastFocus = null;
+    function open(e) {
+      if (!e) return;
+      lastFocus = document.activeElement;
+      const d = new Date(e.t), upcoming = e.t > Date.now();
+      const poster = $("#evPoster");
+      poster.innerHTML = e.poster ? `<img src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" onerror="this.parentElement.classList.add(\x27none\x27);this.remove()" />` : "";
+      poster.classList.toggle("none", !e.poster);
+      $("#evStatus").textContent = upcoming ? "Upcoming" : "Selesai";
+      $("#evStatus").classList.toggle("done", !upcoming);
+      $("#evType").textContent = typeLabel[e.type] || e.type;
+      $("#evType").dataset.t = e.type;
+      $("#evTitle").textContent = e.title;
+      $("#evSub").textContent = e.subtitle || "";
+      $("#evSub").hidden = !e.subtitle;
+      const rows = [
+        ["Hari/Tanggal", `${fmt.full.format(d)}, ${fmt.time.format(d)} WIB`],
+        ["Tempat", e.place],
+        e.host && ["Host", e.host],
+        e.tags?.length && ["Special Tag", e.tags.join("  ")],
+        e.social && ["Social Media", e.social],
+        ...(e.info || []),
+      ].filter(Boolean);
+      $("#evDetails").innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+      $("#evBody").textContent = e.body || e.desc || "";
+      $("#evRulesWrap").hidden = !e.rules?.length;
+      $("#evRules").innerHTML = (e.rules || []).map((r) => `<li>${esc(r)}</li>`).join("");
+      const cta = e.cta ? `<a class="btn btn-solid" href="${esc(e.cta.url)}" target="_blank" rel="noopener">${esc(e.cta.label)} →</a>` : "";
+      $("#evActions").innerHTML = upcoming
+        ? cta + `<a class="btn ${cta ? "btn-ghost" : "btn-solid"}" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Google Calendar</a><a class="btn btn-ghost" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Join Discord</a>`
+        : `<a class="btn btn-ghost" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Join biar nggak ketinggalan event berikutnya →</a>`;
+      m.hidden = false;
+      $(".ev-scroll", m).scrollTop = 0;
+      requestAnimationFrame(() => m.classList.add("show"));
+      document.body.style.overflow = "hidden";
+      $(".pm-close", m).focus();
+    }
+    function close() {
+      m.classList.remove("show");
+      document.body.style.overflow = "";
+      setTimeout(() => (m.hidden = true), 300);
+      lastFocus?.focus();
+    }
+    m.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && !m.hidden) close(); });
+    return { open };
+  })();
+
+  function initCountdown() {
+    const boxes = { d: $('[data-cd="d"]'), h: $('[data-cd="h"]'), m: $('[data-cd="m"]'), s: $('[data-cd="s"]') };
+    let target = null, live = null, ticks = 0;
+    const pick = () => {
+      // event yang lagi berlangsung → mode LIVE
+      live = liveEvent();
+      $("#nextEvent").classList.toggle("is-live", !!live);
+      $("#neChip").textContent = live ? "● Live now" : "Next up";
+      $("#neJoin").hidden = !live;
+      $("#livePill").hidden = !live;
+      if (live) {
+        $("#livePillText").textContent = live.title;
+        $("#neTitle").textContent = live.title;
+        $("#neMeta").textContent = `Lagi berlangsung di ${live.place} · yuk gabung!`;
+        $("#countdown").style.display = "none";
+        target = null;
+        return;
+      }
+      $("#countdown").style.display = "";
+      target = splitEvents().upcoming.find((e) => e.t > Date.now()) || null;
+      if (!target) {
+        $("#neTitle").textContent = "Event baru segera diumumkan";
+        $("#neMeta").textContent = "Pantau #announcements ✦";
+        $("#countdown").style.display = "none";
+        return;
+      }
+      const d = new Date(target.t);
+      $("#neTitle").textContent = target.title;
+      $("#neMeta").textContent = `${fmt.full.format(d)} · ${fmt.time.format(d)} WIB · ${target.place}`;
+    };
+    pick();
+    const tick = () => {
+      if (++ticks % 30 === 0) pick(); // cek status LIVE tiap 30 detik
+      if (!target) return;
+      let diff = Math.max(0, target.t - Date.now());
+      if (diff === 0) { pick(); renderEvents($(".tab.active").dataset.tab); return; }
+      const v = {
+        d: Math.floor(diff / 864e5),
+        h: Math.floor((diff / 36e5) % 24),
+        m: Math.floor((diff / 6e4) % 60),
+        s: Math.floor((diff / 1e3) % 60),
+      };
+      for (const k in v) {
+        const txt = String(v[k]).padStart(2, "0");
+        if (boxes[k].textContent !== txt) {
+          boxes[k].textContent = txt;
+          boxes[k].classList.remove("tick"); void boxes[k].offsetWidth; boxes[k].classList.add("tick");
+        }
+      }
+    };
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  function initTabs() {
+    const tabs = $$(".tab");
+    const ink = $(".tab-ink");
+    const move = (t) => { ink.style.width = t.offsetWidth + "px"; ink.style.transform = `translateX(${t.offsetLeft}px)`; };
+    tabs.forEach((t) =>
+      t.addEventListener("click", () => {
+        tabs.forEach((x) => x.classList.toggle("active", x === t));
+        move(t);
+        renderEvents(t.dataset.tab);
+      })
+    );
+    $("#eventList").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-ics]");
+      if (b) { downloadIcs(shownEvents[+b.dataset.ics]); return; }
+      if (ev.target.closest("a")) return;
+      const card = ev.target.closest("[data-ev]");
+      if (card) EventModal.open(shownEvents[+card.dataset.ev]);
+    });
+    $("#eventList").addEventListener("keydown", (ev) => {
+      const card = ev.target.closest("[data-ev]");
+      if (card && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); EventModal.open(shownEvents[+card.dataset.ev]); }
+    });
+    // kalau belum ada event mendatang, langsung buka tab "Past"
+    const start = splitEvents().upcoming.length ? "upcoming" : "past";
+    tabs.forEach((x) => x.classList.toggle("active", x.dataset.tab === start));
+    requestAnimationFrame(() => move($(".tab.active")));
+    addEventListener("resize", () => move($(".tab.active")));
+    renderEvents(start);
+  }
+
+  /* ---------- card spotlight + staff tilt ---------- */
+  function bindCards(root = document) {
+    $$(".card", root).forEach((c) => {
+      if (c.dataset.bound) return;
+      c.dataset.bound = 1;
+      c.addEventListener("pointermove", (e) => {
+        const r = c.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        c.style.setProperty("--mx", x + "px");
+        c.style.setProperty("--my", y + "px");
+        if (c.classList.contains("member") && finePointer && !reduced) {
+          const rx = (y / r.height - 0.5) * -14, ry = (x / r.width - 0.5) * 14;
+          c.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateZ(0)`;
+        }
+      });
+      c.addEventListener("pointerleave", () => { if (c.classList.contains("member")) c.style.transform = ""; });
+    });
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  function initReveal() {
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }),
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+    $$(".reveal").forEach((el) => io.observe(el));
+  }
+
+  /* ---------- count up ---------- */
+  function initCounters(stats) {
+    const els = $$("[data-count]");
+    const run = (el) => {
+      const target = stats[el.dataset.count] || 0;
+      const start = performance.now(), dur = 2000;
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+        el.textContent = Math.round(target * eased).toLocaleString("id-ID") + (p === 1 && el.dataset.count === "members" ? "+" : "");
+        if (p < 1) requestAnimationFrame(step);
+      };
+      reduced ? (el.textContent = target.toLocaleString("id-ID")) : requestAnimationFrame(step);
+    };
+    const io = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: 0.5 });
+    els.forEach((el) => io.observe(el));
+    $("#onlineNow").textContent = (stats.online || 0).toLocaleString("id-ID");
+  }
+
+  // optional live data from the Discord widget
+  async function loadStats() {
+    const stats = { ...D.stats };
+    // jumlah event yang sudah/sedang diadakan, dihitung dari data event
+    stats.events = D.events.filter((e) => new Date(e.date).getTime() <= Date.now()).length;
+    if (D.guildId) {
+      try {
+        const r = await fetch(`https://discord.com/api/guilds/${D.guildId}/widget.json`);
+        if (r.ok) {
+          const j = await r.json();
+          if (typeof j.presence_count === "number") stats.online = j.presence_count;
+          renderLive(j);
+          if (!D.inviteUrl && j.instant_invite) { D.inviteUrl = j.instant_invite; $$("[data-invite]").forEach((a) => (a.href = j.instant_invite)); }
+        }
+      } catch (_) { /* fallback ke angka statis */ }
+    }
+    return stats;
+  }
+
+  /* ---------- live server panel (Discord widget) ---------- */
+  function renderLive(w) {
+    const members = w.members || [];
+    if (!members.length) return;
+    $("#live").hidden = false;
+    $("#liveCount").textContent = (w.presence_count || members.length).toLocaleString("id-ID");
+    const MAX = 48;
+    $("#onlineWall").innerHTML =
+      members.slice(0, MAX).map((m, i) => `
+        <span class="ow" style="--d:${(i % 24) * 0.03}s" data-tip="${esc(m.username)}${m.game ? " · " + esc(m.game.name) : ""}">
+          <img src="${esc(m.avatar_url)}" alt="" loading="lazy" />
+          <i data-s="${esc(m.status)}"></i>
+        </span>`).join("") +
+      (members.length > MAX ? `<span class="ow more">+${members.length - MAX}</span>` : "");
+
+    const byChannel = new Map();
+    members.forEach((m) => { if (m.channel_id) (byChannel.get(m.channel_id) || byChannel.set(m.channel_id, []).get(m.channel_id)).push(m); });
+    const channels = (w.channels || []).filter((c) => byChannel.has(c.id)).sort((a, b) => a.position - b.position);
+    $("#vcCount").textContent = channels.length;
+    $("#vcList").innerHTML = channels.length
+      ? channels.map((c) => {
+          const ms = byChannel.get(c.id);
+          return `
+          <div class="vc">
+            <div class="vc-name"><span class="eq"><i></i><i></i><i></i></span>${esc(c.name)}<small>${ms.length}</small></div>
+            <div class="vc-members">${ms.map((m) => `<span><img src="${esc(m.avatar_url)}" alt="" loading="lazy" />${esc(m.username)}</span>`).join("")}</div>
+          </div>`;
+        }).join("")
+      : `<p class="muted vc-empty">Belum ada yang di voice. Jadi yang pertama? ✦</p>`;
+  }
+
+  /* ---------- command palette (Ctrl/⌘ + K) ---------- */
+  function initPalette() {
+    const pal = $("#palette"), input = $("#palInput"), list = $("#palList");
+    const go = (sel) => () => $(sel)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    const items = [
+      { icon: "✦", label: "Join Discord", hint: "Aksi", run: () => window.open(D.inviteUrl, "_blank", "noopener") },
+      { icon: "⧉", label: "Copy invite link", hint: "Aksi", run: () => $("#copyInvite").click() },
+      { icon: "☀", label: "Ganti tema terang / gelap", hint: "Tampilan", run: () => $("#themeToggle").click() },
+      { icon: "◐", label: "Nyalain / matiin efek background", hint: "Tampilan", run: () => $("#bgToggle").click() },
+      { icon: "↑", label: "Ke atas", hint: "Halaman", run: go("#top") },
+      { icon: "◎", label: "About", hint: "Halaman", run: go("#about") },
+      { icon: "◷", label: "Events", hint: "Halaman", run: go("#events") },
+      { icon: "◈", label: "Staff", hint: "Halaman", run: go("#staff") },
+      { icon: "§", label: "Rules", hint: "Halaman", run: go("#rules") },
+      { icon: "?", label: "FAQ", hint: "Halaman", run: go("#faq") },
+      ...[...staffByUser().values()].map((m) => ({
+        icon: initialsOf(m.name), label: m.name, sub: "@" + m.user, hint: m.roles.map((r) => r.name).join(", "),
+        run: () => Profile.open(m.user), person: true,
+      })),
+      ...[...splitEvents().upcoming, ...splitEvents().past].map((e) => ({
+        icon: "◷", label: e.title, sub: `${fmt.full.format(new Date(e.t))} · ${fmt.time.format(new Date(e.t))} WIB`, hint: e.t > Date.now() ? "Event" : "Event selesai", run: () => EventModal.open(e),
+      })),
+    ];
+    let shown = [], idx = 0;
+    const norm = (s) => s.toLowerCase().normalize("NFKD");
+    function render() {
+      const q = norm(input.value.trim());
+      shown = items.filter((it) => !q || norm(`${it.label} ${it.sub || ""} ${it.hint}`).includes(q)).slice(0, 12);
+      idx = Math.min(idx, Math.max(0, shown.length - 1));
+      list.innerHTML = shown.length
+        ? shown.map((it, i) => `
+          <li class="pal-item ${i === idx ? "sel" : ""}" data-i="${i}" role="option" aria-selected="${i === idx}">
+            <span class="pal-ic ${it.person ? "person" : ""}">${esc(it.icon)}</span>
+            <span class="pal-txt"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>
+            <span class="pal-hint">${esc(it.hint)}</span>
+          </li>`).join("")
+        : `<li class="pal-empty">Nggak ketemu "${esc(input.value)}" ✦</li>`;
+      list.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+    }
+    function open() {
+      pal.hidden = false;
+      requestAnimationFrame(() => pal.classList.add("show"));
+      input.value = ""; idx = 0; render();
+      setTimeout(() => input.focus(), 30);
+    }
+    function close() { pal.classList.remove("show"); setTimeout(() => (pal.hidden = true), 250); }
+    function pick(i) { const it = shown[i]; if (!it) return; close(); setTimeout(it.run, 120); }
+
+    $("#openPalette").addEventListener("click", open);
+    addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); pal.hidden ? open() : close(); return; }
+      if (e.key === "/" && pal.hidden && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); open(); return; }
+      if (pal.hidden) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowDown") { e.preventDefault(); idx = (idx + 1) % Math.max(1, shown.length); render(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); idx = (idx - 1 + shown.length) % Math.max(1, shown.length); render(); }
+      else if (e.key === "Enter") { e.preventDefault(); pick(idx); }
+    });
+    input.addEventListener("input", () => { idx = 0; render(); });
+    list.addEventListener("click", (e) => { const li = e.target.closest(".pal-item"); if (li) pick(+li.dataset.i); });
+    list.addEventListener("mousemove", (e) => { const li = e.target.closest(".pal-item"); if (li && +li.dataset.i !== idx) { idx = +li.dataset.i; render(); } });
+    pal.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
+  }
+
+  /* ---------- easter egg: ketik "savoir" ---------- */
+  function initEasterEgg() {
+    let buf = "";
+    addEventListener("keydown", (e) => {
+      if (/input|textarea/i.test(document.activeElement.tagName) || e.key.length !== 1) return;
+      buf = (buf + e.key.toLowerCase()).slice(-6);
+      if (buf === "savoir") { buf = ""; sparkleBurst(innerWidth / 2, innerHeight / 2, 46); toast("✦ kamu nemu rahasia kecil savoir ✦"); }
+    });
+    // klik logo nav 5x juga bisa
+    let clicks = 0, t;
+    $(".nav .brand").addEventListener("click", (e) => {
+      clicks++; clearTimeout(t); t = setTimeout(() => (clicks = 0), 1200);
+      if (clicks >= 5) { clicks = 0; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); sparkleBurst(r.right, r.top + r.height / 2, 36); toast("✦ kamu nemu rahasia kecil savoir ✦"); }
+    });
+  }
+  function sparkleBurst(x, y, n = 30) {
+    if (reduced) return;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement("span");
+      s.className = "spark";
+      s.innerHTML = STAR;
+      const a = Math.random() * Math.PI * 2, d = 80 + Math.random() * 260, size = 8 + Math.random() * 22;
+      s.style.cssText = `left:${x}px;top:${y}px;width:${size}px;--tx:${Math.cos(a) * d}px;--ty:${Math.sin(a) * d}px;--r:${(Math.random() - 0.5) * 540}deg;animation-duration:${0.9 + Math.random() * 0.9}s`;
+      document.body.appendChild(s);
+      s.addEventListener("animationend", () => s.remove());
+    }
+  }
+
+  /* ---------- nav ---------- */
+  /* ---------- tema terang / gelap ---------- */
+  function applyTheme(t, save) {
+    document.documentElement.dataset.theme = t;
+    $('meta[name="theme-color"]').setAttribute("content", t === "light" ? "#f1ede5" : "#0d0e11");
+    Matrix.setTheme(t);
+    const b = $("#themeToggle");
+    b.title = t === "light" ? "Ganti ke tema gelap" : "Ganti ke tema terang";
+    if (save) try { localStorage.setItem("savoir-theme", t); } catch (_) {}
+  }
+  function initTheme() {
+    applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", false);
+    $("#themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      applyTheme(next, true);
+      toast(next === "light" ? "Tema terang ☀" : "Tema gelap ☾");
+    });
+    // ikut setting HP/laptop, selama user belum milih manual
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", (e) => {
+      let saved = null;
+      try { saved = localStorage.getItem("savoir-theme"); } catch (_) {}
+      if (!saved) applyTheme(e.matches ? "light" : "dark", false);
+    });
+  }
+
+  function initBgToggle() {
+    const b = $("#bgToggle");
+    const sync = () => {
+      const on = Matrix.isEnabled();
+      b.setAttribute("aria-pressed", String(on));
+      b.title = on ? "Matikan efek background" : "Nyalain efek background";
+    };
+    b.addEventListener("click", () => {
+      Matrix.setEnabled(!Matrix.isEnabled());
+      sync();
+      toast(Matrix.isEnabled() ? "Efek background nyala ✦" : "Mode tenang: efek background dimatiin");
+    });
+    sync();
+  }
+
+  function initNav() {
+    const bar = $("#progress");
+    const prog = () => { const h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
+    addEventListener("scroll", prog, { passive: true });
+    prog();
+    const nav = $("#nav"), burger = $("#burger"), links = $("#navLinks");
+    let last = scrollY;
+    addEventListener("scroll", () => {
+      const y = scrollY;
+      nav.classList.toggle("hidden", y > last && y > 300 && !links.classList.contains("open"));
+      last = y;
+    }, { passive: true });
+
+    burger.addEventListener("click", () => {
+      const open = !links.classList.contains("open");
+      links.classList.toggle("open", open);
+      burger.setAttribute("aria-expanded", String(open));
+    });
+    $$("a", links).forEach((a) => a.addEventListener("click", () => { links.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }));
+
+    const io = new IntersectionObserver((en) => en.forEach((e) => {
+      if (e.isIntersecting) $$("a", links).forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+    }), { rootMargin: "-45% 0px -50% 0px" });
+    $$("section[id]").forEach((s) => io.observe(s));
+  }
+
+  /* ---------- text scramble on nav hover ---------- */
+  function initScramble() {
+    const chars = "✦·•:+*01#savoir";
+    $$("[data-scramble]").forEach((el) => {
+      const orig = el.textContent;
+      let raf;
+      el.addEventListener("mouseenter", () => {
+        let f = 0;
+        cancelAnimationFrame(raf);
+        const step = () => {
+          el.textContent = orig.split("").map((c, i) => (i < f / 2 ? c : chars[(Math.random() * chars.length) | 0])).join("");
+          if (f++ < orig.length * 2) raf = requestAnimationFrame(step);
+          else el.textContent = orig;
+        };
+        step();
+      });
+    });
+  }
+
+  /* ---------- magnetic buttons ---------- */
+  function initMagnetic() {
+    if (!finePointer || reduced) return;
+    $$(".magnetic").forEach((b) => {
+      b.addEventListener("pointermove", (e) => {
+        const r = b.getBoundingClientRect();
+        const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+        b.style.transform = `translate(${x * 0.22}px, ${y * 0.35}px)`;
+      });
+      b.addEventListener("pointerleave", () => (b.style.transform = ""));
+    });
+  }
+
+  /* ---------- hero ---------- */
+  function initHero() {
+    const w = $("#heroWord");
+    w.innerHTML = w.textContent.split("").map((c, i) => `<span class="ch" style="transition-delay:${0.1 + i * 0.07}s">${c}</span>`).join("");
+    if (reduced) return;
+    const logo = $(".hero-logo"), sub = $$(".hero-sub, .hero-actions, .hero .eyebrow");
+    let mx = 0, my = 0;
+    // logo ikut kursor + pelan-pelan naik, mengecil & memudar saat discroll
+    const apply = () => {
+      const k = Math.min(1, scrollY / innerHeight);
+      logo.style.transform = `translate(${mx}px, ${my + scrollY * 0.28}px) scale(${1 - k * 0.12})`;
+      logo.style.opacity = String(1 - k * 0.85);
+      sub.forEach((el) => (el.style.transform = `translateY(${scrollY * 0.12}px)`));
+    };
+    addEventListener("scroll", () => requestAnimationFrame(apply), { passive: true });
+    if (finePointer) addEventListener("pointermove", (e) => {
+      mx = (e.clientX / innerWidth - 0.5) * -18;
+      my = (e.clientY / innerHeight - 0.5) * -12;
+      apply();
+    }, { passive: true });
+  }
+
+  /* ---------- copy invite + toast ---------- */
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+  function initCopy() {
+    $("#copyInvite").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(D.inviteUrl); toast("Invite link tersalin ✦"); }
+      catch { toast(D.inviteUrl); }
+    });
+  }
+
+  /* ---------- judul section muncul per kata ---------- */
+  function splitWords() {
+    let n = 0;
+    const walk = (node) => {
+      [...node.childNodes].forEach((c) => {
+        if (c.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            const w = document.createElement("span");
+            w.className = "w";
+            w.innerHTML = `<span style="--i:${n++}">${esc(part)}</span>`;
+            frag.appendChild(w);
+          });
+          c.replaceWith(frag);
+        } else if (c.nodeType === 1 && c.tagName !== "BR") walk(c);
+      });
+    };
+    $$(".section-head h2, .live-head h2, .cta h2").forEach((h) => {
+      n = 0;
+      walk(h);
+      h.classList.add("words", "reveal");
+    });
+  }
+
+  /* ---------- status LIVE (event yang lagi berlangsung) ---------- */
+  function liveEvent() {
+    const now = Date.now();
+    return D.events
+      .map((e) => ({ ...e, t: new Date(e.date).getTime() }))
+      .find((e) => now >= e.t && now < e.t + (e.duration || 2) * 36e5) || null;
+  }
+
+  /* ---------- poster wall (drag + efek coverflow) ---------- */
+  function initPosterWall() {
+    const wrap = $("#posterWallWrap"), wall = $("#posterWall");
+    const list = D.events.filter((e) => e.poster)
+      .map((e) => ({ ...e, t: new Date(e.date).getTime() }))
+      .sort((a, b) => b.t - a.t);
+    if (!list.length) return;
+    wall.innerHTML = list.map((e, i) => `
+      <button class="pw-item" data-i="${i}" aria-label="Detail ${esc(e.title)}">
+        <img src="${esc(e.poster)}" alt="Poster ${esc(e.title)}" loading="lazy" draggable="false" />
+        <span class="pw-cap"><b>${esc(e.title)}</b><small>${fmt.full.format(new Date(e.t))}${e.t > Date.now() ? " · upcoming" : ""}</small></span>
+      </button>`).join("");
+    $$(".pw-item img", wall).forEach((img) => {
+      img.addEventListener("load", () => { wrap.hidden = false; flow(); });
+      img.addEventListener("error", () => img.closest(".pw-item").remove());
+    });
+
+    // coverflow: kartu miring tergantung posisinya dari tengah
+    function flow() {
+      if (reduced) return;
+      const mid = wall.getBoundingClientRect().left + wall.clientWidth / 2;
+      $$(".pw-item", wall).forEach((it) => {
+        const r = it.getBoundingClientRect();
+        const off = (r.left + r.width / 2 - mid) / wall.clientWidth; // -0.5 .. 0.5
+        it.style.setProperty("--ry", `${(-off * 28).toFixed(2)}deg`);
+        it.style.setProperty("--s", (1 - Math.min(0.12, Math.abs(off) * 0.18)).toFixed(3));
+      });
+    }
+    wall.addEventListener("scroll", () => requestAnimationFrame(flow), { passive: true });
+    addEventListener("resize", flow);
+
+    // drag pakai mouse
+    let down = false, sx = 0, sl = 0, moved = 0;
+    wall.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; down = true; moved = 0; sx = e.clientX; sl = wall.scrollLeft; wall.classList.add("dragging"); });
+    addEventListener("pointermove", (e) => { if (!down) return; const dx = e.clientX - sx; moved = Math.max(moved, Math.abs(dx)); wall.scrollLeft = sl - dx; });
+    addEventListener("pointerup", () => { down = false; wall.classList.remove("dragging"); });
+    wall.addEventListener("click", (e) => {
+      if (moved > 6) { e.preventDefault(); moved = 0; return; }
+      const it = e.target.closest(".pw-item");
+      if (it) EventModal.open(list[+it.dataset.i]);
+    });
+  }
+
+  /* ---------- kartu member ---------- */
+  const MC_COLORS = {
+    moon:   { name: "Moonlight", c: ["#161a24", "#2f3a52", "#9db0d4"] },
+    gold:   { name: "Champagne", c: ["#1c1810", "#4e3d27", "#e2cfa8"] },
+    aurora: { name: "Aurora",    c: ["#0e1b1e", "#1d4a52", "#7cc9d2"] },
+    lilac:  { name: "Lilac",     c: ["#18122a", "#3f2c6a", "#c9b2ff"] },
+    rose:   { name: "Rose",      c: ["#1f1216", "#5a2b3a", "#f0b3c4"] },
+  };
+  const MC_VIBES = ["🌙 Night owl", "🎮 Gamer", "🎧 Music lover", "🎨 Artist", "💬 Chatterbox", "🫶 Listener"];
+
+  function initMemberCard() {
+    const form = $("#mcForm"), card = $("#mcard"), stage = $("#mcStage");
+    const monthFmt = new Intl.DateTimeFormat("id-ID", { month: "short", year: "numeric" });
+    const today = new Date().toISOString().slice(0, 7);
+    const founded = D.founded || "2026-11";
+    form.since.min = founded; form.since.max = today;
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("savoir-card") || "{}"); } catch (_) {}
+    const st = { name: "", user: "", since: today, vibe: MC_VIBES[0], color: "moon", photo: null, ...saved, photo: null };
+    const clampSince = (v) => (!v ? today : v < founded ? founded : v > today ? today : v);
+    st.since = clampSince(st.since);
+
+    $("#mcVibes").innerHTML = MC_VIBES.map((v) => `<button type="button" class="mc-chip" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+    $("#mcSwatches").innerHTML = Object.entries(MC_COLORS).map(([k, p]) =>
+      `<button type="button" class="mc-sw" data-c="${k}" title="${p.name}" aria-label="${p.name}" style="--a:${p.c[1]};--b:${p.c[2]}"></button>`).join("");
+    form.name.value = st.name; form.user.value = st.user; form.since.value = st.since;
+
+    const initials = () => (initialsOf(st.name || "S") || "S");
+    const cardNo = () => "SVR-" + String((hash((st.user || st.name || "savoir").toLowerCase()) % 9000) + 1000);
+    const codeBits = () => { const h = hash(cardNo() + st.name); return Array.from({ length: 18 }, (_, i) => (h >> i) & 1); };
+
+    function render() {
+      const p = MC_COLORS[st.color].c;
+      card.style.setProperty("--c0", p[0]); card.style.setProperty("--c1", p[1]); card.style.setProperty("--c2", p[2]);
+      $("#mcName").textContent = st.name || "Nama Kamu";
+      $("#mcUser").textContent = "@" + (st.user || "username").replace(/^@/, "");
+      $("#mcVibe").textContent = st.vibe;
+      $("#mcSince").textContent = st.since ? monthFmt.format(new Date(st.since + "-01T00:00:00")).toUpperCase() : "—";
+      $("#mcNo").textContent = cardNo();
+      $("#mcCode").innerHTML = codeBits().map((b) => `<i class="${b ? "on" : ""}"></i>`).join("");
+      $("#mcAvatar").innerHTML = st.photo ? `<img src="${st.photo}" alt="" />` : `<span>${esc(initials())}</span>`;
+      $$(".mc-chip").forEach((c) => c.classList.toggle("on", c.dataset.v === st.vibe));
+      $$(".mc-sw").forEach((c) => c.classList.toggle("on", c.dataset.c === st.color));
+      try { const { photo, ...rest } = st; localStorage.setItem("savoir-card", JSON.stringify(rest)); } catch (_) {}
+    }
+
+    form.addEventListener("input", (e) => {
+      if (e.target.name === "name") st.name = e.target.value;
+      if (e.target.name === "user") st.user = e.target.value;
+      if (e.target.name === "since") st.since = e.target.value ? clampSince(e.target.value) : "";
+      render();
+    });
+    form.photo.addEventListener("change", () => {
+      const f = form.photo.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { st.photo = r.result; $("#mcPhotoLabel").textContent = f.name.length > 18 ? f.name.slice(0, 16) + "…" : f.name; render(); pop(); };
+      r.readAsDataURL(f);
+    });
+    $("#mcVibes").addEventListener("click", (e) => { const b = e.target.closest(".mc-chip"); if (b) { st.vibe = b.dataset.v; render(); pop(); } });
+    $("#mcSwatches").addEventListener("click", (e) => { const b = e.target.closest(".mc-sw"); if (b) { st.color = b.dataset.c; render(); pop(); } });
+    function pop() { card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop"); }
+
+    // efek kartu hologram: miring ikut kursor / jari
+    const tilt = (x, y) => {
+      const r = stage.getBoundingClientRect();
+      const px = (x - r.left) / r.width, py = (y - r.top) / r.height;
+      card.style.setProperty("--rx", `${(0.5 - py) * 18}deg`);
+      card.style.setProperty("--ry", `${(px - 0.5) * 22}deg`);
+      card.style.setProperty("--mx", `${px * 100}%`);
+      card.style.setProperty("--my", `${py * 100}%`);
+      card.classList.add("active");
+    };
+    if (!reduced) {
+      stage.addEventListener("pointermove", (e) => tilt(e.clientX, e.clientY));
+      stage.addEventListener("pointerleave", () => { card.classList.remove("active"); card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); });
+    }
+
+    /* gambar kartu ke canvas (1080 x 1512) buat download/share */
+    async function toCanvas() {
+      try { await Promise.all([document.fonts.load('700 60px "Unbounded"'), document.fonts.load('500 30px "JetBrains Mono"'), document.fonts.load('600 30px "Inter"')]); } catch (_) {}
+      const W = 1080, H = 1512, cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const g = cv.getContext("2d");
+      const [c0, c1, c2] = MC_COLORS[st.color].c;
+      const R = 64;
+      g.beginPath(); g.roundRect ? g.roundRect(0, 0, W, H, R) : g.rect(0, 0, W, H); g.clip();
+      let lg = g.createLinearGradient(0, 0, W, H); lg.addColorStop(0, c1); lg.addColorStop(0.55, c0); lg.addColorStop(1, c0);
+      g.fillStyle = lg; g.fillRect(0, 0, W, H);
+      let rg = g.createRadialGradient(W * 0.85, H * 0.1, 0, W * 0.85, H * 0.1, W * 0.9);
+      rg.addColorStop(0, c2 + "66"); rg.addColorStop(1, c2 + "00");
+      g.fillStyle = rg; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(255,255,255,.07)";
+      for (let y = 18; y < H; y += 36) for (let x = 18; x < W; x += 36) { g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); }
+      g.strokeStyle = "rgba(255,255,255,.14)"; g.lineWidth = 3;
+      g.beginPath(); g.roundRect ? g.roundRect(1.5, 1.5, W - 3, H - 3, R) : g.rect(1.5, 1.5, W - 3, H - 3); g.stroke();
+
+      const star = (cx, cy, s, col) => {
+        g.save(); g.translate(cx, cy); g.scale(s / 24, s / 24); g.translate(-12, -12); g.fillStyle = col;
+        g.fill(new Path2D("M12 0c.55 5.9 4.2 9.9 10.5 10.6-6.3.7-9.95 5-10.5 13.4C11.45 15.6 7.8 11.3 1.5 10.6 7.8 9.9 11.45 5.9 12 0z")); g.restore();
+      };
+      g.fillStyle = "#f4f1ea"; g.textBaseline = "alphabetic";
+      g.font = '700 78px "Unbounded", sans-serif';
+      g.fillText("savoir", 84, 160);
+      star(84 + g.measureText("savoir").width + 26, 104, 40, "#f4f1ea");
+      g.font = '500 28px "JetBrains Mono", monospace'; g.textAlign = "right"; g.fillStyle = "rgba(244,241,234,.7)";
+      g.fillText("MEMBER CARD", W - 84, 150); g.textAlign = "left";
+
+      // avatar
+      const ax = W / 2, ay = 600, ar = 200;
+      g.save(); g.beginPath(); g.arc(ax, ay, ar + 14, 0, 7); g.fillStyle = c2 + "55"; g.fill(); g.restore();
+      g.save(); g.beginPath(); g.arc(ax, ay, ar, 0, 7); g.clip();
+      if (st.photo) {
+        const img = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = st.photo; });
+        if (img) { const s = Math.max((ar * 2) / img.width, (ar * 2) / img.height); g.drawImage(img, ax - (img.width * s) / 2, ay - (img.height * s) / 2, img.width * s, img.height * s); }
+      } else {
+        const ag = g.createLinearGradient(ax - ar, ay - ar, ax + ar, ay + ar); ag.addColorStop(0, "#f4f1ea"); ag.addColorStop(1, c2);
+        g.fillStyle = ag; g.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
+        g.fillStyle = "#15161a"; g.font = '700 130px "Unbounded", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(initials(), ax, ay + 6); g.textAlign = "left"; g.textBaseline = "alphabetic";
+      }
+      g.restore();
+
+      g.textAlign = "center"; g.fillStyle = "#f4f1ea";
+      let fs = 84; g.font = `700 ${fs}px "Unbounded", sans-serif`;
+      const nm = st.name || "Nama Kamu";
+      while (g.measureText(nm).width > W - 160 && fs > 40) { fs -= 4; g.font = `700 ${fs}px "Unbounded", sans-serif`; }
+      g.fillText(nm, W / 2, 940);
+      g.font = '500 36px "JetBrains Mono", monospace'; g.fillStyle = "rgba(244,241,234,.7)";
+      g.fillText("@" + (st.user || "username").replace(/^@/, ""), W / 2, 1000);
+      // vibe pill
+      g.font = '600 36px "Inter", sans-serif';
+      const vw = g.measureText(st.vibe).width + 72;
+      g.fillStyle = "rgba(255,255,255,.1)"; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - vw / 2, 1050, vw, 76, 38) : g.rect(W / 2 - vw / 2, 1050, vw, 76); g.fill();
+      g.fillStyle = "#f4f1ea"; g.fillText(st.vibe, W / 2, 1100);
+
+      // bawah
+      g.strokeStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.moveTo(84, 1250); g.lineTo(W - 84, 1250); g.stroke();
+      g.textAlign = "left"; g.font = '500 24px "JetBrains Mono", monospace'; g.fillStyle = "rgba(244,241,234,.6)";
+      g.fillText("MEMBER SINCE", 84, 1316);
+      g.textAlign = "right"; g.fillText("NO.", W - 84, 1316);
+      g.font = '700 44px "Unbounded", sans-serif'; g.fillStyle = "#f4f1ea";
+      g.textAlign = "left"; g.fillText($("#mcSince").textContent, 84, 1380);
+      g.textAlign = "right"; g.fillText(cardNo(), W - 84, 1380);
+      // dot code
+      const bits = codeBits(); g.textAlign = "left";
+      bits.forEach((b, i) => { g.fillStyle = b ? "rgba(244,241,234,.85)" : "rgba(244,241,234,.2)"; g.beginPath(); g.arc(W / 2 - 170 + i * 20, 1360, 6, 0, 7); g.fill(); });
+      g.font = '500 22px "JetBrains Mono", monospace'; g.fillStyle = "rgba(244,241,234,.45)"; g.textAlign = "center";
+      g.fillText("discord.gg/savoir", W / 2, 1462);
+      return cv;
+    }
+    const fileName = () => `savoir-card-${(st.user || st.name || "member").replace(/[^\w-]/g, "").toLowerCase() || "member"}.png`;
+
+    $("#mcDownload").addEventListener("click", async () => {
+      const cv = await toCanvas();
+      cv.toBlob((b) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(b); a.download = fileName(); a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        toast("Kartu member ke-download ✦");
+        const r = card.getBoundingClientRect(); sparkleBurst(r.left + r.width / 2, r.top + r.height / 2, 28);
+      }, "image/png");
+    });
+    // tombol share muncul kalau HP/browser mendukung share file
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] })) {
+        const sb = $("#mcShare");
+        sb.hidden = false;
+        sb.addEventListener("click", async () => {
+          const cv = await toCanvas();
+          cv.toBlob(async (b) => {
+            try { await navigator.share({ files: [new File([b], fileName(), { type: "image/png" })], title: "Kartu member Savoir", text: "Aku member savoir ✦ discord.gg/savoir" }); } catch (_) {}
+          }, "image/png");
+        });
+      }
+    } catch (_) {}
+
+    render();
+  }
+
+  /* ---------- boot ---------- */
+  Matrix.init();
+  renderAll();
+  splitWords();
+  initHero();
+  initTabs();
+  initCountdown();
+  bindCards();
+  initNav();
+  initScramble();
+  initMagnetic();
+  initCopy();
+  initPalette();
+  initEasterEgg();
+  initTheme();
+  initBgToggle();
+  initPosterWall();
+  initMemberCard();
+  loadStats().then(initCounters);
+
+  const started = performance.now();
+  let booted = false;
+  const finish = () => {
+    if (booted) return;
+    booted = true;
+    setTimeout(() => {
+      $("#loader").classList.add("done");
+      document.body.classList.remove("loading");
+      document.body.classList.add("ready");
+      initReveal();
+      if (location.hash && $(location.hash)) $(location.hash).scrollIntoView();
+    },Math.max(0, 900 - (performance.now() - started)));
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(finish);
+  setTimeout(finish, 3000); // safety net
+})();
