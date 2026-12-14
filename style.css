@@ -1707,3 +1707,7 @@ html, body { overflow-x: clip; }
   .lvl-path::-webkit-scrollbar { display: none; }
   .lvl-step { flex: none; font-size: 11px; padding: 6px 10px; }
 }
+/* tombol efek background saat mati: bintang redup + garis coret, bukan "x" buram */
+.icon-btn[aria-pressed="false"] svg { opacity: .45; transform: none; }
+#bgToggle { position: relative; }
+#bgToggle[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 1.5px; margin: -.75px 0 0 -9px; border-radius: 2px; background: var(--muted); transform: rotate(-45deg); }
