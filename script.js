@@ -1161,6 +1161,69 @@
       if (clicks >= 5) { clicks = 0; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); sparkleBurst(r.right, r.top + r.height / 2, 36); toast("✦ kamu nemu rahasia kecil savoir ✦"); }
     });
   }
+  /* ---------- efek interaktif: kursor, spotlight, tilt, marquee, klik ---------- */
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  function initFx() {
+    const cardSel = ".stat, .node.member-node, #faqList > *, .slide-art, .ev-card, .mc-card, .chat-win, .dc-app";
+    // spotlight: cahaya lembut ikut posisi mouse/jari di atas kartu
+    document.addEventListener("pointermove", (e) => {
+      const c = e.target.closest && e.target.closest(cardSel);
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--sx", `${e.clientX - r.left}px`);
+      c.style.setProperty("--sy", `${e.clientY - r.top}px`);
+      c.classList.add("spot");
+    }, { passive: true });
+    if (reduced) return;
+
+    if (fine) {
+      // tilt 3D untuk poster, kartu staff, dan angka statistik
+      document.addEventListener("pointermove", (e) => {
+        const el = e.target.closest && e.target.closest(".slide-art, .node.member-node, .stat");
+        if (!el) return;
+        const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+        el.classList.add("tilt");
+        el.style.transform = `perspective(800px) rotateX(${(-py * 8).toFixed(2)}deg) rotateY(${(px * 10).toFixed(2)}deg)`;
+        el.onpointerleave = () => { el.style.transform = ""; };
+      }, { passive: true });
+
+      // kursor custom: titik + cincin yang membesar di atas link/tombol
+      const dot = document.createElement("div"), ring = document.createElement("div");
+      dot.className = "cur-dot"; ring.className = "cur-ring";
+      document.body.append(dot, ring);
+      document.documentElement.classList.add("has-cursor");
+      let mx = -99, my = -99, rx = mx, ry = my;
+      addEventListener("pointermove", (e) => {
+        mx = e.clientX; my = e.clientY;
+        dot.style.transform = `translate(${mx}px, ${my}px)`;
+        ring.classList.toggle("hover", !!e.target.closest("a, button, [role=button], .slide, .node, input, select, label, summary"));
+      }, { passive: true });
+      addEventListener("pointerdown", () => ring.classList.add("down"));
+      addEventListener("pointerup", () => ring.classList.remove("down"));
+      document.addEventListener("mouseleave", () => { dot.style.opacity = ring.style.opacity = 0; });
+      document.addEventListener("mouseenter", () => { dot.style.opacity = ring.style.opacity = ""; });
+      (function loop() { rx += (mx - rx) * .18; ry += (my - ry) * .18; ring.style.transform = `translate(${rx}px, ${ry}px)`; requestAnimationFrame(loop); })();
+    }
+
+    // percikan bintang kecil tiap klik tombol
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(".btn, .cw-react, .tabbar a");
+      if (b) sparkleBurst(e.clientX, e.clientY, 10);
+    });
+
+    // marquee: pita teks miring sesuai kecepatan scroll
+    const mq = $(".marquee");
+    if (mq) {
+      let last = scrollY, v = 0;
+      (function tick() {
+        const d = scrollY - last; last = scrollY;
+        v += (d - v) * .12;
+        mq.style.transform = `skewY(${Math.max(-4, Math.min(4, v * .12)).toFixed(2)}deg)`;
+        requestAnimationFrame(tick);
+      })();
+    }
+  }
+
   function sparkleBurst(x, y, n = 30) {
     if (reduced) return;
     for (let i = 0; i < n; i++) {
@@ -1592,6 +1655,7 @@
   initTheme();
   initBgToggle();
   initMemberCard();
+  initFx();
   loadStats().then(initCounters);
 
   const started = performance.now();
