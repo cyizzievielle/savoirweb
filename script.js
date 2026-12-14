@@ -783,11 +783,45 @@
   };
   const memAvatar = (m, cls = "") => avatar({ name: m.name, id: m.id, avatar: m.avatar || pf(m.id).avatar }, cls);
 
+  const HALL_CATS = { chat: "💬 Chat", voice: "🎧 Voice", donate: "💝 Donate", booster: "🚀 Booster" };
+  const hallCat = (H) => (H.boards?.chat?.length ? "chat" : Object.keys(HALL_CATS).find((k) => H.boards?.[k]?.length)) || "chat";
+  const fmtVoiceShort = (sec) => { const t = Math.floor(sec / 60), h = Math.floor(t / 60), m = t % 60; return h > 0 ? `${h}j ${m}m` : `${m} menit`; };
+  // angka yang dihitung naik per kategori: [nilai mentah, format]
+  const countSpec = (cat, p) =>
+    cat === "voice" ? [p.value, "voice"] : cat === "donate" ? [p.value, "rp"] : cat === "booster" ? [p.value, "Hari Boost"]
+      : p.value != null ? [p.value, "Pesan"] : [p.xp, "XP"];
+
+  function renderBoard(H, cat) {
+    const list = ((H.boards && H.boards[cat]) || (cat === "chat" ? H.top : []) || []).filter((m) => m && m.name);
+    const val = (p, cls) => {
+      const [v, f] = countSpec(cat, p);
+      return v != null ? `<span class="${cls}" data-count-to="${+v || 0}" data-fmt="${f}">${esc(p.valueText || "")}</span>` : "";
+    };
+    const sub = (p) => (p.subText ? `<small class="pod-sub">${esc(p.subText)}</small>` : "");
+    // podium: urutan tampil 2 - 1 - 3
+    $("#podium").innerHTML = [list[1], list[0], list[2]].map((p, i) => p ? `
+      <div class="pod pod-${[2, 1, 3][i]}" style="--i:${[1, 0, 2][i]}">
+        ${[2, 1, 3][i] === 1 ? '<span class="pod-crown" aria-hidden="true">👑</span>' : ""}
+        ${memAvatar(p, "pod-av")}
+        <b class="pod-name">${esc(p.name)}</b>
+        ${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}
+        <div class="pod-bar"><span class="pod-rank">${[2, 1, 3][i]}</span>${val(p, "pod-xp")}${sub(p)}</div>
+      </div>` : "").join("");
+    const max = Math.max(1, ...list.map((p) => +(p.value ?? p.xp) || 0));
+    $("#lbList").innerHTML = list.slice(3).map((p, k) => `
+      <li style="--i:${k}">
+        <span class="lb-rank">${k + 4}</span>${memAvatar(p, "lb-av")}
+        <span class="lb-who"><b>${esc(p.name)}</b>${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}</span>
+        <span class="lb-xp"><i style="--w:${((+(p.value ?? p.xp) || 0) / max * 100).toFixed(1)}%"></i>${val(p, "lb-val")}</span>
+      </li>`).join("");
+    $("#lbList").hidden = list.length <= 3;
+  }
+
   function renderHall() {
     const sec = $("#hall"), H = window.SAVOIR_HALL || D.hall || {};
     const top = (H.top || []).filter((m) => m && m.name);
     if (!sec) return;
-    if (!H.motm && !top.length) { sec.hidden = true; return; }
+    if (!H.motm && !top.length && !Object.values(H.boards || {}).some((b) => b?.length)) { sec.hidden = true; return; }
     sec.hidden = false;
     $("#hallMonth").textContent = H.month || "";
 
@@ -803,47 +837,45 @@
       ${m.stats?.length ? `<div class="motm-stats">${m.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>` : ""}` : "";
     $("#motm").hidden = !m;
 
-    // podium: urutan tampil 2 - 1 - 3
-    const pod = [top[1], top[0], top[2]].map((p, i) => p ? `
-      <div class="pod pod-${[2, 1, 3][i]}" style="--i:${[1, 0, 2][i]}">
-        ${[2, 1, 3][i] === 1 ? '<span class="pod-crown" aria-hidden="true">👑</span>' : ""}
-        ${memAvatar(p, "pod-av")}
-        <b class="pod-name">${esc(p.name)}</b>
-        ${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}
-        <div class="pod-bar"><span class="pod-rank">${[2, 1, 3][i]}</span>${p.xp != null ? `<span class="pod-xp" data-xp="${+p.xp || 0}">0 XP</span>` : ""}</div>
-      </div>` : "").join("");
-    $("#podium").innerHTML = pod;
-
-    const maxXp = Math.max(1, ...top.map((p) => +p.xp || 0));
-    $("#lbList").innerHTML = top.slice(3).map((p, k) => `
-      <li style="--i:${k}">
-        <span class="lb-rank">${k + 4}</span>${memAvatar(p, "lb-av")}
-        <span class="lb-who"><b>${esc(p.name)}</b>${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}</span>
-        ${p.xp != null ? `<span class="lb-xp"><i style="--w:${((+p.xp || 0) / maxXp * 100).toFixed(1)}%"></i><b>${(+p.xp || 0).toLocaleString("id-ID")} XP</b></span>` : ""}
-      </li>`).join("");
-    $("#lbList").hidden = top.length <= 3;
+    renderBoard(H, hallCat(H));
+    const tabs = $("#hallTabs"), cats = Object.keys(HALL_CATS).filter((k) => H.boards?.[k]?.length);
+    tabs.innerHTML = cats.map((k) => `<button role="tab" data-cat="${k}" aria-selected="${k === hallCat(H)}">${HALL_CATS[k]}</button>`).join("");
+    tabs.hidden = cats.length < 2;
 
     $("#hallLevels").innerHTML = (H.levels || []).map((l, i) => `<span class="lvl-step" style="--i:${i}">${esc(l)}</span>`).join('<i aria-hidden="true">→</i>');
     $("#hallLevels").hidden = !(H.levels || []).length;
   }
 
+  function countUp(root) {
+    $$("[data-count-to]", root).forEach((el) => {
+      const to = +el.dataset.countTo, fmt = el.dataset.fmt;
+      const show = (v) => {
+        el.textContent = fmt === "voice" ? fmtVoiceShort(v) : fmt === "rp" ? `Rp ${Math.round(v).toLocaleString("id-ID")}` : `${Math.round(v).toLocaleString("id-ID")} ${fmt}`;
+      };
+      if (reduced) return show(to);
+      const t0 = performance.now();
+      (function f(t) {
+        const k = Math.max(0, Math.min(1, (t - t0) / 1400)), e = 1 - Math.pow(1 - k, 3);
+        show(to * e);
+        if (k < 1) requestAnimationFrame(f);
+      })(t0);
+    });
+  }
+
   function initHall() {
     const sec = $("#hall");
     if (!sec || sec.hidden) return;
-    const go = () => {
-      sec.classList.add("in");
-      $$(".pod-xp", sec).forEach((el) => {
-        const to = +el.dataset.xp;
-        if (reduced) { el.textContent = `${to.toLocaleString("id-ID")} XP`; return; }
-        const t0 = performance.now();
-        (function f(t) {
-          const k = Math.max(0, Math.min(1, (t - t0) / 1400)), e = 1 - Math.pow(1 - k, 3);
-          el.textContent = `${Math.round(to * e).toLocaleString("id-ID")} XP`;
-          if (k < 1) requestAnimationFrame(f);
-        })(t0);
-      });
-    };
-    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { go(); io.disconnect(); } }, { threshold: 0.25 });
+    const H = window.SAVOIR_HALL || D.hall || {};
+    $("#hallTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cat]");
+      if (!b || b.getAttribute("aria-selected") === "true") return;
+      $$("#hallTabs [data-cat]").forEach((x) => x.setAttribute("aria-selected", x === b));
+      sec.classList.remove("in");
+      renderBoard(H, b.dataset.cat);
+      void sec.offsetWidth; // mulai ulang animasi podium
+      requestAnimationFrame(() => { sec.classList.add("in"); countUp(sec); });
+    });
+    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { sec.classList.add("in"); countUp(sec); io.disconnect(); } }, { threshold: 0.25 });
     io.observe($(".hall-grid", sec));
   }
 
@@ -1187,6 +1219,7 @@
       { icon: "◎", label: "About", hint: "Halaman", run: go("#about") },
       { icon: "◷", label: "Events", hint: "Halaman", run: go("#events") },
       { icon: "◈", label: "Staff", hint: "Halaman", run: go("#staff") },
+      { icon: "🏆", label: "Leaderboard + Member of the Month", hint: "Halaman", run: go("#hall") },
       { icon: "§", label: "Rules", hint: "Halaman", run: go("#rules") },
       { icon: "?", label: "FAQ", hint: "Halaman", run: go("#faq") },
       ...[...staffByUser().values()].map((m) => ({
