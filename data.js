@@ -198,14 +198,42 @@ See you tonight, everyone! 🌙`,
   ],
 
   // Peraturan server
-  rules: [
-    { title: "Respect everyone", body: "Nggak ada toxic, rasis, SARA, atau harassment dalam bentuk apa pun. Beda pendapat boleh, nyerang orangnya jangan." },
-    { title: "No NSFW & gore", body: "Konten 18+, gore, atau yang bikin nggak nyaman dilarang di semua channel, termasuk profil & status." },
-    { title: "No spam & self-promo", body: "Jangan flood chat, mass mention, atau promosi server/sosmed tanpa izin staff." },
-    { title: "Pakai channel sesuai topik", body: "Biar rapi, obrolan gaming di #lfg, karya di #showcase, dan seterusnya." },
-    { title: "Jaga privasi", body: "Jangan sebar data pribadi orang lain (foto, alamat, nomor) tanpa izin." },
-    { title: "Ikuti arahan staff", body: "Keputusan staff final. Kalau merasa nggak adil, buka ticket di #support, bukan ribut di chat." },
-  ],
+  // rules asli server: dikirim bot Savoir Assistant di section Rules. (x–y) = rentang poin sanksi
+  rules: {
+    intro: "Seluruh @Savoirist wajib mematuhi peraturan berikut demi menjaga kenyamanan, keamanan, dan suasana positif di dalam **Server Savoir**.",
+    refs: "Peraturan ini mengacu pada Discord Community Guidelines dan Discord Terms of Service. Pelanggaran terhadap peraturan Discord maupun aturan **Savoir** dapat dikenakan tindakan oleh Staff.",
+    groups: [
+      { emoji: "📜", title: "Etika & Interaksi", items: [
+        ["🤝", "Respect Others", "1–6", "Hormati seluruh member. Dilarang menghina, diskriminasi, bullying, pelecehan, ancaman, toxic, provokasi, atau membuat drama."],
+        ["💬", "Use Channels Properly", "1", "Gunakan channel sesuai fungsinya. Dilarang OOT berlebihan, spam mention, atau menggunakan `@everyone`/`@here` tanpa izin Staff."],
+        ["🔊", "Voice Channel", "1–3", "Jaga kenyamanan VC. Hindari mic berisik, teriakan, spam soundboard, dan mengganggu percakapan."],
+        ["🪪", "Username & Profile", "1–5", "Username, display name, dan avatar harus sopan. Dilarang menggunakan identitas Staff/member lain atau konten ofensif."],
+        ["🚫", "Spam", "2–4", "Dilarang spam chat, emoji, sticker, caps, command bot, voice, maupun soundboard."],
+      ]},
+      { emoji: "🛡️", title: "Keamanan & Konten", items: [
+        ["🔗", "Server Link & Promotion", "5–6", "Dilarang mengirim invite/link server Discord lain, promosi komunitas, iklan, maupun DM promosi tanpa izin Staff."],
+        ["🛡️", "Scam & Phishing", "6", "Segala bentuk scam, phishing, malware, token logger, atau penipuan digital akan dikenakan Permanent Ban."],
+        ["🔞", "NSFW & Illegal Content", "6", "Dilarang mengirim konten NSFW, vulgar, gore, perjudian, cheat, crack, atau aktivitas ilegal lainnya."],
+        ["⚖️", "Sensitive Topics", "1–4", "Hindari politik, agama, SARA, atau topik yang berpotensi memicu konflik."],
+        ["🤖", "Bot Abuse", "2–4", "Dilarang spam command, exploit bug, maupun abuse fitur bot."],
+      ]},
+      { emoji: "⚖️", title: "Privasi & Kepatuhan", items: [
+        ["📩", "DM Abuse", "2–5", "Dilarang spam, promosi, atau mengganggu member melalui DM."],
+        ["🎭", "Impersonation", "6", "Dilarang menyamar sebagai Staff, Developer, maupun member lain."],
+        ["👮", "Follow Staff Instructions", "1–4", "Hormati keputusan Staff. Gunakan ticket apabila ingin menyampaikan keberatan."],
+        ["👤", "Privacy & Personal Info", "4–6", "Dilarang membagikan data pribadi milik sendiri maupun orang lain tanpa izin (nomor telepon, alamat, email, dll)."],
+        ["📢", "Misinformation", "2–5", "Dilarang menyebarkan informasi palsu, rumor, fitnah, atau hoaks yang dapat merugikan member maupun komunitas."],
+      ]},
+    ],
+    points: [["🟢", "1 Poin", "Warning"], ["🟡", "2 Poin", "Timeout 1 Jam"], ["🟠", "3 Poin", "Timeout 24 Jam"], ["🔴", "4 Poin", "Kick"], ["⛔", "5 Poin", "Temporary Ban"], ["🚫", "6 Poin", "Permanent Ban"]],
+    pointsNote: "Staff dapat memberikan hukuman lebih berat apabila pelanggaran berulang, bersifat serius, atau melanggar Discord ToS.",
+    notes: [
+      "Staff berhak mengambil tindakan di luar peraturan tertulis apabila diperlukan demi menjaga keamanan dan kenyamanan **Savoir**.",
+      "Ketidaktahuan terhadap peraturan bukan merupakan alasan untuk menghindari sanksi.",
+      "Dengan tetap berada di **Savoir**, seluruh @Savoirist dianggap telah membaca, memahami, dan menyetujui seluruh peraturan di atas.",
+    ],
+    outro: "Thank you for helping keep Savoir safe, respectful, and welcoming. ✦",
+  },
 
   faq: [
     { q: "Gimana cara join Savoir?", a: "Klik tombol Join Discord di halaman ini, terima invite-nya, lalu verifikasi di #welcome. Selesai!" },

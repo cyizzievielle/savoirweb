@@ -778,13 +778,23 @@
   function renderRulesChat() {
     const box = $("#rulesChat");
     if (!box) return;
-    const lead = D.staffTree.find((d) => d.lead && d.members.length) || D.staffTree.find((d) => d.members.length);
-    const author = lead ? { ...lead.members[0], role: lead.division, color: lead.color || "#e9e5dd" } : { name: "savoir", role: "Staff", color: "#e9e5dd" };
+    const R = D.rules;
+    const bot = { name: "Savoir Assistant", avatar: "assets/savoir-bot.svg", color: "#9fb4d8" };
     const t = fmt.time.format(new Date());
+    // format mini ala Discord: **tebal**, `kode`, @mention
+    const md = (txt) => esc(txt)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/`(.+?)`/g, '<code class="cw-code">$1</code>')
+      .replace(/@(Savoirist|everyone|here)\b/g, '<span class="mention">@$1</span>');
+    let n = 0;
     const msgs = [
-      { head: true, html: `Halo semua 👋 biar savoir tetap nyaman buat semua, baca rules di bawah ya <span class="mention">@everyone</span>` },
-      ...D.rules.map((r, i) => ({ html: `<b class="rn">${i + 1}.</b> <b>${esc(r.title)}</b><br /><span class="rb">${chanMention(r.body)}</span>` })),
-      { html: `Ada yang kurang jelas? Tanya staff aja ya ✦`, reacts: [["✅", 312], ["🫶", 148], ["🌙", 57]] },
+      { head: true, html: `<span class="cw-h1">📜 SAVOIR RULES</span>${md(R.intro)}<br /><br /><span class="rb">${md(R.refs).replace("Discord Community Guidelines", '<a href="https://discord.com/guidelines" target="_blank" rel="noopener">Discord Community Guidelines</a>').replace("Discord Terms of Service", '<a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a>')}</span>` },
+      ...R.groups.map((g) => {
+        const from = n + 1, list = g.items.map(([e, ti, pt, body]) => `<span class="cw-rule"><span class="cw-re">${e}</span><span><b><span class="rn">${++n}.</span> ${esc(ti)}</b> <span class="cw-pt" title="Rentang poin sanksi">${esc(pt)}</span><br /><span class="rb">${md(body)}</span></span></span>`).join("");
+        return { html: `<span class="cw-h3">${g.emoji} ${esc(g.title)} <small>(${from}–${n})</small></span>${list}` };
+      }),
+      { html: `<span class="cw-h3">⚖️ SISTEM POIN</span><span class="cw-points">${R.points.map(([e, p, s]) => `<span><i>${e}</i><b>${esc(p)}</b><span>→ ${esc(s)}</span></span>`).join("")}</span><span class="cw-quote">${md(R.pointsNote)}</span>` },
+      { html: `<span class="cw-h3">📌 CATATAN</span><ul class="cw-ul">${R.notes.map((x) => `<li>${md(x)}</li>`).join("")}</ul><small class="cw-sub">${esc(R.outro)}</small>`, reacts: [["✅", 312], ["🫶", 148], ["✦", 57]] },
     ];
     box.innerHTML = `
       <header class="cw-head"><span class="dc-hash">#</span><b>📜 rules</b><span class="cw-topic">baca dulu sebelum ngobrol ✦</span><span class="cw-pin" title="Pinned">📌</span></header>
@@ -792,14 +802,14 @@
         <div class="cw-day"><span>Hari ini</span></div>
         ${msgs.map((m) => `
         <div class="cw-msg ${m.head ? "head" : ""}">
-          ${m.head ? avatar(author, "cw-av") : `<time class="cw-side">${t}</time>`}
+          ${m.head ? avatar(bot, "cw-av") : `<time class="cw-side">${t}</time>`}
           <div class="cw-content">
-            ${m.head ? `<div class="dc-head"><b class="cw-name" style="--rc:${esc(author.color)}">${esc(author.name)}</b><span class="cw-role" style="--rc:${esc(author.color)}">${esc(author.role)}</span><time>Hari ini pukul ${t}</time></div>` : ""}
+            ${m.head ? `<div class="dc-head"><b class="cw-name" style="--rc:${bot.color}">${bot.name}</b><span class="cw-bot">✓ APP</span><time>Hari ini pukul ${t}</time></div>` : ""}
             <p>${m.html}</p>
-            ${m.reacts ? `<div class="cw-reacts">${m.reacts.map(([e, n]) => `<button class="cw-react" data-n="${n}" aria-label="Reaksi ${e}"><span>${e}</span><b>${n}</b></button>`).join("")}</div>` : ""}
+            ${m.reacts ? `<div class="cw-reacts">${m.reacts.map(([e, k]) => `<button class="cw-react" data-n="${k}" aria-label="Reaksi ${e}"><span>${e}</span><b>${k}</b></button>`).join("")}</div>` : ""}
           </div>
         </div>`).join("")}
-        <div class="cw-typing"><span class="dots"><i></i><i></i><i></i></span><b>${esc(author.name)}</b>&nbsp;sedang mengetik…</div>
+        <div class="cw-typing"><span class="dots"><i></i><i></i><i></i></span><b>${bot.name}</b>&nbsp;sedang mengetik…</div>
       </div>
       <footer class="cw-input">🔒 Kamu nggak punya izin buat kirim pesan di channel ini.</footer>`;
   }
