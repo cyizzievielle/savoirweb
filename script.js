@@ -544,7 +544,7 @@
       <nav class="dc-rail" aria-hidden="true">
         <span class="dc-home">${BUBBLE}</span>
         <span class="dc-sep"></span>
-        <span class="dc-guild active">s<i>${STAR}</i></span>
+        <span class="dc-guild active logo"><img src="assets/logo-64.png" alt="savoir" /></span>
         <span class="dc-guild add">+</span>
       </nav>
       <aside class="dc-side">
@@ -597,7 +597,7 @@
           <p>Ini awal dari ${isVoice ? "voice channel" : "channel"} <b>${esc(ch)}</b> di kategori ${esc(f.title)}.</p>
         </div>
         <div class="dc-msg">
-          <span class="av bot">${STAR}</span>
+          <span class="av bot"><img src="assets/logo-256.png" alt="" /></span>
           <div class="dc-body">
             <div class="dc-head"><b>savoir</b><span class="dc-app-tag">APP</span><time>Hari ini pukul ${fmt.time.format(new Date())}</time></div>
             <p>${chanMention(f.desc)}</p>
@@ -779,7 +779,7 @@
     const box = $("#rulesChat");
     if (!box) return;
     const R = D.rules;
-    const bot = { name: "Savoir Assistant", avatar: "assets/savoir-bot.svg", color: "#9fb4d8" };
+    const bot = { name: "Savoir Assistant", avatar: "assets/logo-256.png", color: "#9fb4d8" };
     const t = fmt.time.format(new Date());
     // format mini ala Discord: **tebal**, `kode`, @mention
     const md = (txt) => esc(txt)
