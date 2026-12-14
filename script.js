@@ -1405,8 +1405,22 @@
     // tab bar bawah (HP): highlight tab aktif + pill yang geser
     const pill = $(".tab-pill", tabbar);
     const tabMap = { "#rules": "#faq", "#live": "#about" };
+    // sorotan menu desktop yang meluncur ke menu aktif / yang di-hover
+    const ink = document.createElement("span");
+    ink.className = "nav-ink";
+    ink.setAttribute("aria-hidden", "true");
+    links.prepend(ink);
+    const inkTo = (a) => {
+      if (!a) { ink.style.opacity = "0"; return; }
+      ink.style.width = a.offsetWidth + "px";
+      ink.style.transform = `translateX(${a.offsetLeft}px)`;
+      ink.style.opacity = "1";
+    };
+    links.addEventListener("mouseover", (e) => { const a = e.target.closest("a"); if (a) inkTo(a); });
+    links.addEventListener("mouseleave", () => inkTo($("a.active", links)));
     function setActive(id) {
       $$("a", links).forEach((a) => a.classList.toggle("active", a.getAttribute("href") === id));
+      if (!links.matches(":hover")) inkTo($("a.active", links));
       const tid = tabMap[id] || id;
       let hit = null;
       $$("a", tabbar).forEach((a) => { const on = a.getAttribute("href") === tid; a.classList.toggle("active", on); if (on) hit = a; });
