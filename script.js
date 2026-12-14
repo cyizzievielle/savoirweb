@@ -171,6 +171,8 @@
 
     // staff tree
     renderStaffTree();
+    renderHall();
+    renderTestimonials();
 
     // rules: tampilan chat
     renderRulesChat();
@@ -772,6 +774,96 @@
     });
     renderRail();
     requestAnimationFrame(moveInk);
+  }
+
+  /* ---------- Hall of Fame: Member of the Month + podium + leaderboard ---------- */
+  const lvlTone = (lv) => {
+    const t = String(lv || "").toLowerCase();
+    return t.includes("ascend") ? "ascend" : t.includes("newcomer") ? "new" : "mid";
+  };
+  const memAvatar = (m, cls = "") => avatar({ name: m.name, id: m.id, avatar: m.avatar }, cls);
+
+  function renderHall() {
+    const sec = $("#hall"), H = D.hall || {};
+    const top = (H.top || []).filter((m) => m && m.name);
+    if (!sec) return;
+    if (!H.motm && !top.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    $("#hallMonth").textContent = H.month || "";
+
+    const m = H.motm;
+    $("#motm").innerHTML = m ? `
+      <div class="motm-glow" aria-hidden="true"></div>
+      <span class="motm-badge">✦ Member of the Month</span>
+      ${memAvatar(m, "motm-av")}
+      <h3>${esc(m.name)}</h3>
+      <p class="motm-user">@${esc(m.user || "")}</p>
+      ${m.level ? `<span class="lvl ${lvlTone(m.level)}">${esc(m.level)}</span>` : ""}
+      ${m.quote ? `<blockquote>“${esc(m.quote)}”</blockquote>` : ""}
+      ${m.stats?.length ? `<div class="motm-stats">${m.stats.map(([k, v]) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join("")}</div>` : ""}` : "";
+    $("#motm").hidden = !m;
+
+    // podium: urutan tampil 2 - 1 - 3
+    const pod = [top[1], top[0], top[2]].map((p, i) => p ? `
+      <div class="pod pod-${[2, 1, 3][i]}" style="--i:${[1, 0, 2][i]}">
+        ${[2, 1, 3][i] === 1 ? '<span class="pod-crown" aria-hidden="true">👑</span>' : ""}
+        ${memAvatar(p, "pod-av")}
+        <b class="pod-name">${esc(p.name)}</b>
+        ${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}
+        <div class="pod-bar"><span class="pod-rank">${[2, 1, 3][i]}</span>${p.xp != null ? `<span class="pod-xp" data-xp="${+p.xp || 0}">0 XP</span>` : ""}</div>
+      </div>` : "").join("");
+    $("#podium").innerHTML = pod;
+
+    const maxXp = Math.max(1, ...top.map((p) => +p.xp || 0));
+    $("#lbList").innerHTML = top.slice(3).map((p, k) => `
+      <li style="--i:${k}">
+        <span class="lb-rank">${k + 4}</span>${memAvatar(p, "lb-av")}
+        <span class="lb-who"><b>${esc(p.name)}</b>${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}</span>
+        ${p.xp != null ? `<span class="lb-xp"><i style="--w:${((+p.xp || 0) / maxXp * 100).toFixed(1)}%"></i><b>${(+p.xp || 0).toLocaleString("id-ID")} XP</b></span>` : ""}
+      </li>`).join("");
+    $("#lbList").hidden = top.length <= 3;
+
+    $("#hallLevels").innerHTML = (H.levels || []).map((l, i) => `<span class="lvl-step" style="--i:${i}">${esc(l)}</span>`).join('<i aria-hidden="true">→</i>');
+    $("#hallLevels").hidden = !(H.levels || []).length;
+  }
+
+  function initHall() {
+    const sec = $("#hall");
+    if (!sec || sec.hidden) return;
+    const go = () => {
+      sec.classList.add("in");
+      $$(".pod-xp", sec).forEach((el) => {
+        const to = +el.dataset.xp;
+        if (reduced) { el.textContent = `${to.toLocaleString("id-ID")} XP`; return; }
+        const t0 = performance.now();
+        (function f(t) {
+          const k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+          el.textContent = `${Math.round(to * e).toLocaleString("id-ID")} XP`;
+          if (k < 1) requestAnimationFrame(f);
+        })(t0);
+      });
+    };
+    const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { go(); io.disconnect(); } }, { threshold: 0.25 });
+    io.observe($(".hall-grid", sec));
+  }
+
+  /* ---------- Testimoni: kartu chat yang geser pelan ---------- */
+  function renderTestimonials() {
+    const sec = $("#voices"), list = (D.testimonials || []).filter((t) => t && t.text);
+    if (!sec) return;
+    if (!list.length) { sec.hidden = true; return; }
+    sec.hidden = false;
+    const card = (t) => `
+      <figure class="tm">
+        <header>${memAvatar(t, "tm-av")}<span><b>${esc(t.name)}</b><small>${esc(t.role || "Savoirist")}${t.since ? ` · sejak ${esc(t.since)}` : ""}</small></span></header>
+        <blockquote>${chanMention(t.text)}</blockquote>
+      </figure>`;
+    const half = Math.ceil(list.length / 2);
+    const rows = list.length < 6 ? [list, [...list].reverse()] : [list.slice(0, half), list.slice(half)];
+    $("#voiceRows").innerHTML = rows.map((r, i) => {
+      const items = r.map(card).join("");
+      return `<div class="tm-row ${i ? "rev" : ""}" style="--n:${r.length}"><div class="tm-track">${items}${items}</div></div>`;
+    }).join("");
   }
 
   /* ---------- Rules: tampilan chat Discord ---------- */
@@ -1642,6 +1734,7 @@
   initRail();
   initDiscord();
   initRulesChat();
+  initHall();
   initCountdown();
   bindCards();
   initNav();

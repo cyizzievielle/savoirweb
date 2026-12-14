@@ -234,6 +234,24 @@ See you tonight, everyone! 🌙`,
     outro: "Thank you for helping keep Savoir safe, respectful, and welcoming. ✦",
   },
 
+  // ===== Hall of Fame =====
+  // Isi dengan data asli dari leaderboard bulanan server. Kalau motm kosong DAN top kosong, section disembunyikan.
+  // id = Discord user ID (opsional, buat foto profil kalau orangnya ada di staff-profiles.js), avatar = path/URL foto (opsional)
+  hall: {
+    month: "Desember 2026",
+    levels: ["Newcomer", "Ascendant"], // urutan level dari bawah ke atas, lengkapi nama level di tengahnya
+    motm: null, // contoh: { name: "nama", user: "username", id: "", level: "Ascendant", quote: "kata-kata dari dia", stats: [["Pesan", "12.4K"], ["Jam VC", "86"]] }
+    top: [
+      // urut dari peringkat 1. contoh: { name: "nama", user: "username", id: "", level: "Level 42", xp: 98200 },
+    ],
+  },
+
+  // ===== Testimoni member =====
+  // Kutipan asli dari member (minta izin dulu ya). Kosong = section disembunyikan.
+  testimonials: [
+    // contoh: { name: "nama", user: "username", id: "", role: "Savoirist", since: "Nov 2026", text: "isi testimoni, boleh sebut #channel" },
+  ],
+
   faq: [
     { q: "Gimana cara join Savoir?", a: "Klik tombol Join Discord di halaman ini, terima invite-nya, lalu verifikasi di #welcome. Selesai!" },
     { q: "Dapetin role & level gimana?", a: "Cukup aktif ngobrol dan ikut event. Bot level otomatis kasih XP, dan role baru kebuka di level 5, 15, 30, dan 50." },
