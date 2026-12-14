@@ -1,33 +1,47 @@
 # savoir✦ website
 
-Website statis (HTML/CSS/JS tanpa build step) buat komunitas Discord Savoir.
+Website komunitas Discord **Savoir** → https://savoircommunity.pages.dev
 
-## Jalanin
+## Struktur folder
 
-Buka `index.html` langsung di browser, atau pakai server lokal biar fetch ke Discord jalan normal:
-
-```bash
-npx serve .
 ```
-
-Deploy: upload folder ini ke GitHub Pages / Netlify / Vercel / Cloudflare Pages (semua gratis).
+savoirweb/
+├── public/                  ← isi website (yang di-deploy)
+│   ├── index.html           halaman utama
+│   ├── admin.html           moderasi review member (butuh kunci admin)
+│   ├── css/style.css        semua styling
+│   ├── js/
+│   │   ├── main.js          semua interaksi & animasi
+│   │   ├── data.js          KONTEN: event, staff, rules, FAQ, dll (edit di sini)
+│   │   ├── hall.js          leaderboard (dibuat otomatis, jangan diedit)
+│   │   └── staff-profiles.js foto/banner staff (dibuat otomatis)
+│   └── assets/              logo, poster event, foto staff
+├── functions/api/           backend Cloudflare Pages Functions
+│   ├── reviews.js           GET review yang tampil, POST kirim review
+│   └── admin/reviews.js     setujui / tolak / hapus review
+├── tools/
+│   ├── export-hall.mjs      ambil leaderboard dari database bot → public/js/hall.js
+│   └── fetch-discord.mjs    ambil foto/banner/deco staff → public/assets/staff
+├── worker/discord-proxy.js  (opsional) proxy profil Discord
+├── .github/workflows/       update leaderboard + deploy otomatis tiap 3 jam
+└── wrangler.toml            konfigurasi Cloudflare Pages + KV review
+```
 
 ## Edit konten
 
-Semua konten ada di **`data.js`**: invite link, stats, event, staff tree, rules, FAQ.
+Hampir semua isi website ada di **`public/js/data.js`**: link invite, event + poster, staff, rules, FAQ.
 
-- **Event** otomatis kebagi ke tab *Upcoming* / *Past* berdasarkan tanggal, dan countdown selalu ke event terdekat.
-- **Staff tree**: `lead: true` = jalur pimpinan (Founder → Owner → Co-Owner), sisanya jadi cabang divisi.
-  Jumlah staff & divisi terisi dihitung otomatis.
+## Review member
 
-## PP, banner & deco dari Discord
+- Member kirim review (bintang + teks) dari section **Review**. Review masuk antrean dulu.
+- Staff buka **`/admin.html`**, masukkan kunci admin, lalu **Setujui** / **Tolak**. Yang disetujui langsung tampil.
+- Disimpan di Cloudflare KV (`REVIEWS`). Kunci admin disimpan sebagai secret `ADMIN_KEY` di Cloudflare Pages.
+- Opsional: isi secret `REVIEW_WEBHOOK` (URL webhook Discord) supaya staff dapat notifikasi tiap ada review baru.
 
-1. Isi `id` tiap staff di `data.js` (Discord → Settings → Advanced → Developer Mode, lalu klik kanan profil → *Copy User ID*).
-2. Pilih sumber data:
-   - **Tanpa setup (Lanyard)**: dapet PP + avatar decoration aja. Staff-nya harus join server `discord.gg/lanyard`.
-   - **Lengkap (PP + banner + deco)**: deploy [`worker/discord-proxy.js`](worker/discord-proxy.js) ke Cloudflare Workers (gratis, langkah-langkahnya ada di komentar file itu), lalu isi `discordProxy` di `data.js`.
-3. Kalau gagal semua, kartu pakai inisial + gradient. Kamu juga bisa isi manual `avatar: "url"` / `banner: "url"` per staff.
+## Deploy
 
-## Member online live
+```bash
+npx wrangler pages deploy --branch main
+```
 
-Server Settings → Widget → *Enable Server Widget*, lalu isi `guildId` di `data.js`.
+Kalau secret GitHub sudah lengkap, setiap push ke `main` dan setiap 3 jam workflow akan ambil leaderboard terbaru lalu deploy otomatis.

@@ -22,11 +22,11 @@ if (!TOKEN) {
 
 // baca data.js
 const ctx = { window: {} };
-vm.runInNewContext(fs.readFileSync(path.join(root, "data.js"), "utf8"), ctx);
+vm.runInNewContext(fs.readFileSync(path.join(root, "public", "js", "data.js"), "utf8"), ctx);
 const staff = new Map();
 for (const d of ctx.window.SAVOIR.staffTree) for (const m of d.members) if (/^\d{15,22}$/.test(m.id || "")) staff.set(m.id, m.user);
 
-const outDir = path.join(root, "assets", "staff");
+const outDir = path.join(root, "public", "assets", "staff");
 fs.mkdirSync(outDir, { recursive: true });
 const CDN = "https://cdn.discordapp.com";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -71,7 +71,7 @@ for (const [id, user] of staff) {
 }
 
 fs.writeFileSync(
-  path.join(root, "staff-profiles.js"),
+  path.join(root, "public", "js", "staff-profiles.js"),
   `/* AUTO-GENERATED oleh tools/fetch-discord.mjs — ${new Date().toISOString()}\n   Jangan diedit manual; jalankan ulang script-nya. */\nwindow.SAVOIR_PROFILES = ${JSON.stringify(profiles, null, 2)};\n`
 );
 console.log(`\nSelesai: ${Object.keys(profiles).length}/${staff.size} staff → staff-profiles.js`);

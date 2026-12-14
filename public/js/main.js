@@ -869,22 +869,69 @@
   }
 
   /* ---------- Testimoni: kartu chat yang geser pelan ---------- */
-  function renderTestimonials() {
-    const sec = $("#voices"), list = (D.testimonials || []).filter((t) => t && t.text);
+  function renderTestimonials(fromApi = []) {
+    const sec = $("#voices");
     if (!sec) return;
-    if (!list.length) { sec.hidden = true; return; }
-    sec.hidden = false;
+    const list = [...fromApi, ...(D.testimonials || [])].filter((t) => t && t.text);
+    if (!list.length) { $("#voiceRows").innerHTML = ""; return; }
+    const rated = list.filter((t) => t.rating);
+    if (rated.length) {
+      const avg = rated.reduce((s, t) => s + t.rating, 0) / rated.length;
+      $("#voiceSummary").innerHTML = `<span class="rv-avg"><b>${avg.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</b><span class="rv-avg-stars" style="--p:${(avg / 5 * 100).toFixed(1)}%">★★★★★</span></span> dari ${rated.length} review member. Udah pernah nongkrong di Savoir? Tulis punyamu juga.`;
+    }
     const card = (t) => `
       <figure class="tm">
-        <header>${memAvatar(t, "tm-av")}<span><b>${esc(t.name)}</b><small>${esc(t.role || "Savoirist")}${t.since ? ` · sejak ${esc(t.since)}` : ""}</small></span></header>
+        <header>${memAvatar(t, "tm-av")}<span><b>${esc(t.name)}</b><small>${t.user ? `@${esc(t.user)}` : esc(t.role || "Savoirist")}${t.since ? ` · sejak ${esc(t.since)}` : ""}</small></span>${t.rating ? `<span class="tm-stars" aria-label="${t.rating} dari 5 bintang">${"★".repeat(t.rating)}<i>${"★".repeat(5 - t.rating)}</i></span>` : ""}</header>
         <blockquote>${chanMention(t.text)}</blockquote>
       </figure>`;
+    if (list.length < 3) {
+      $("#voiceRows").innerHTML = `<div class="tm-static">${list.map(card).join("")}</div>`;
+      return;
+    }
     const half = Math.ceil(list.length / 2);
     const rows = list.length < 6 ? [list, [...list].reverse()] : [list.slice(0, half), list.slice(half)];
     $("#voiceRows").innerHTML = rows.map((r, i) => {
       const items = r.map(card).join("");
       return `<div class="tm-row ${i ? "rev" : ""}" style="--n:${r.length}"><div class="tm-track">${items}${items}</div></div>`;
     }).join("");
+  }
+
+  /* ---------- Review member: ambil dari /api/reviews + form kirim ---------- */
+  async function loadReviews() {
+    try {
+      const r = await fetch("/api/reviews", { headers: { accept: "application/json" } });
+      if (!r.ok) return;
+      const { reviews = [] } = await r.json();
+      renderTestimonials(reviews);
+    } catch { /* buka file lokal / offline: tetap pakai data.js */ }
+  }
+
+  function initReviewForm() {
+    const f = $("#reviewForm");
+    if (!f) return;
+    const msg = $("#rvMsg"), btn = $("#rvSubmit"), ta = f.elements.text;
+    ta.addEventListener("input", () => { $("#rvCount").textContent = ta.value.length; });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(f));
+      const say = (t, ok) => { msg.textContent = t; msg.classList.toggle("ok", !!ok); };
+      if (!data.rating) return say("Pilih bintang dulu ya ✦");
+      if ((data.name || "").trim().length < 2) return say("Isi nama dulu ya.");
+      if ((data.text || "").trim().length < 10) return say("Review minimal 10 karakter.");
+      btn.disabled = true; say("Mengirim…");
+      try {
+        const r = await fetch("/api/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.error || "Gagal mengirim, coba lagi nanti.");
+        f.reset(); $("#rvCount").textContent = "0";
+        f.classList.add("sent");
+        say("Makasih! Review kamu udah masuk dan bakal tampil setelah dicek staff 🫶", true);
+        const b = btn.getBoundingClientRect();
+        sparkleBurst(b.left + b.width / 2, b.top + b.height / 2, 28);
+      } catch (err) {
+        say(location.protocol === "file:" ? "Form review cuma jalan di website online." : err.message);
+      } finally { btn.disabled = false; }
+    });
   }
 
   /* ---------- Rules: tampilan chat Discord ---------- */
@@ -1770,6 +1817,8 @@
   initRail();
   initDiscord();
   initRulesChat();
+  initReviewForm();
+  loadReviews();
   initHall();
   initCountdown();
   bindCards();

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Savoir — Moderasi Review</title>
+  <link rel="icon" type="image/png" href="assets/logo-64.png" />
+  <style>
+    :root { --bg: #0d0e11; --surface: #16181d; --line: rgba(255,255,255,.09); --fg: #ece8e1; --muted: #8d8f98; --gold: #d4b276; --ok: #5fc49b; --bad: #e0707b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    header img { width: 40px; height: 40px; border-radius: 12px; }
+    h1 { font-size: 22px; margin: 0; }
+    h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 36px 0 12px; display: flex; gap: 8px; align-items: center; }
+    h2 b { background: rgba(212,178,118,.15); color: var(--gold); border-radius: 99px; padding: 2px 9px; font-size: 12px; letter-spacing: 0; }
+    .login { display: flex; gap: 8px; flex-wrap: wrap; }
+    input { flex: 1; min-width: 220px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; }
+    button { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+    button.primary { background: var(--fg); color: var(--bg); border-color: transparent; }
+    button.ok { background: rgba(95,196,155,.15); color: var(--ok); border-color: rgba(95,196,155,.35); }
+    button.bad { background: rgba(224,112,123,.12); color: var(--bad); border-color: rgba(224,112,123,.3); }
+    button:disabled { opacity: .5; cursor: wait; }
+    .card { padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); margin-bottom: 10px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; margin-bottom: 6px; }
+    .meta b { font-size: 15px; }
+    .meta span { color: var(--muted); font-size: 13px; }
+    .stars { color: var(--gold); letter-spacing: 1px; }
+    .text { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .actions { display: flex; gap: 8px; }
+    .empty { color: var(--muted); padding: 18px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; }
+    .msg { margin-top: 10px; color: var(--bad); min-height: 1.4em; }
+    a { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="assets/logo-64.png" alt="" /><div><h1>Moderasi Review</h1><small style="color:var(--muted)">Review member baru tampil di website setelah disetujui di sini.</small></div></header>
+
+    <section id="loginBox">
+      <div class="login">
+        <input id="key" type="password" placeholder="Kunci admin" autocomplete="current-password" />
+        <button class="primary" id="loginBtn">Masuk</button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </section>
+
+    <section id="panel" hidden>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+        <button id="refresh">↻ Muat ulang</button>
+        <button id="logout">Keluar</button>
+      </div>
+      <h2>Nunggu persetujuan <b id="pendingCount">0</b></h2>
+      <div id="pending"></div>
+      <h2>Tampil di website <b id="approvedCount">0</b></h2>
+      <div id="approved"></div>
+      <p style="margin-top:40px"><a href="./#voices">← Lihat di website</a></p>
+    </section>
+  </main>
+
+  <script>
+    const $ = (s) => document.querySelector(s);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+    const when = (iso) => new Date(iso).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+    let key = sessionStorage.getItem("savoirAdminKey") || "";
+
+    async function api(method, body) {
+      const r = await fetch("/api/admin/reviews", {
+        method, headers: { "x-admin-key": key, ...(body ? { "content-type": "application/json" } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || "HTTP " + r.status);
+      return data;
+    }
+
+    const card = (r, kind) => `
+      <article class="card" data-id="${esc(r.id)}">
+        <div class="meta"><b>${esc(r.name)}</b>${r.user ? `<span>@${esc(r.user)}</span>` : ""}<span class="stars">${stars(r.rating)}</span><span>${when(r.createdAt)}</span></div>
+        <p class="text">${esc(r.text)}</p>
+        <div class="actions">${kind === "pending"
+          ? `<button class="ok" data-act="approve">✓ Setujui</button><button class="bad" data-act="reject">Tolak</button>`
+          : `<button class="bad" data-act="remove">Hapus dari website</button>`}</div>
+      </article>`;
+
+    async function load() {
+      const d = await api("GET");
+      $("#pending").innerHTML = d.pending.length ? d.pending.map((r) => card(r, "pending")).join("") : `<p class="empty">Nggak ada review baru.</p>`;
+      $("#approved").innerHTML = d.approved.length ? d.approved.map((r) => card(r, "approved")).join("") : `<p class="empty">Belum ada review yang tampil.</p>`;
+      $("#pendingCount").textContent = d.pending.length;
+      $("#approvedCount").textContent = d.approved.length;
+    }
+
+    async function login() {
+      key = $("#key").value.trim() || key;
+      $("#msg").textContent = "";
+      try {
+        await load();
+        sessionStorage.setItem("savoirAdminKey", key);
+        $("#loginBox").hidden = true; $("#panel").hidden = false;
+      } catch (e) { $("#msg").textContent = e.message; }
+    }
+
+    $("#loginBtn").onclick = login;
+    $("#key").addEventListener("keydown", (e) => { if (e.key === "Enter") login(); });
+    $("#refresh").onclick = () => load().catch((e) => alert(e.message));
+    $("#logout").onclick = () => { sessionStorage.removeItem("savoirAdminKey"); location.reload(); };
+    document.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      const act = b.dataset.act, id = b.closest("[data-id]").dataset.id;
+      if (act !== "approve" && !confirm(act === "reject" ? "Tolak review ini?" : "Hapus review ini dari website?")) return;
+      b.disabled = true;
+      try { await api("POST", { action: act, id }); await load(); } catch (err) { alert(err.message); b.disabled = false; }
+    });
+    if (key) login();
+  </script>
+</body>
+</html>

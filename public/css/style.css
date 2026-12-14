@@ -1711,3 +1711,47 @@ html, body { overflow-x: clip; }
 .icon-btn[aria-pressed="false"] svg { opacity: .45; transform: none; }
 #bgToggle { position: relative; }
 #bgToggle[aria-pressed="false"]::after { content: ""; position: absolute; left: 50%; top: 50%; width: 18px; height: 1.5px; margin: -.75px 0 0 -9px; border-radius: 2px; background: var(--muted); transform: rotate(-45deg); }
+
+/* ============ Review member ============ */
+.tm header { position: relative; }
+.tm-stars { margin-left: auto; align-self: flex-start; color: rgb(var(--c-gold)); font-size: 13px; letter-spacing: 1px; }
+.tm-stars i { font-style: normal; color: rgba(var(--fg-rgb), .15); }
+.tm-static { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+.rv-avg { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; vertical-align: -2px; }
+.rv-avg b { font: 700 22px/1 var(--display); color: var(--fg); }
+.rv-avg-stars { position: relative; color: rgba(var(--fg-rgb), .15); letter-spacing: 2px; font-size: 16px; }
+.rv-avg-stars::before { content: "★★★★★"; position: absolute; inset: 0; width: var(--p); overflow: hidden; color: rgb(var(--c-gold)); white-space: nowrap; }
+
+.rv-form { width: min(720px, calc(100% - 32px)); margin: 48px auto 0; padding: 26px; border-radius: 24px; border: 1px solid var(--line);
+  background: linear-gradient(160deg, rgba(var(--c-lilac), .08), var(--surface) 45%); display: flex; flex-direction: column; gap: 16px;
+  box-shadow: 0 30px 80px -40px rgba(var(--c-lilac), .45); }
+.rv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rv-head b { font: 600 20px var(--display); }
+.rv-head span { font: 12px var(--mono); color: var(--muted); }
+.rv-stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+.rv-stars input { position: absolute; opacity: 0; pointer-events: none; }
+.rv-stars label { font-size: 32px; line-height: 1; cursor: pointer; color: rgba(var(--fg-rgb), .16); transition: color .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.rv-stars label:hover, .rv-stars label:hover ~ label, .rv-stars input:checked ~ label { color: rgb(var(--c-gold)); }
+.rv-stars label:hover { transform: scale(1.2) rotate(-8deg); }
+.rv-stars input:checked + label { animation: starPop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.rv-stars input:focus-visible + label { outline: 2px solid rgb(var(--c-gold)); outline-offset: 3px; border-radius: 6px; }
+@keyframes starPop { 50% { transform: scale(1.35) rotate(10deg); } }
+.rv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rv-field { display: flex; flex-direction: column; gap: 6px; position: relative; }
+.rv-field > span { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.rv-field i { text-transform: none; letter-spacing: 0; font-style: normal; opacity: .7; }
+.rv-field input, .rv-field textarea { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: rgba(var(--bg-rgb), .55);
+  color: var(--fg); font: 15px/1.5 var(--body); resize: vertical; transition: border-color .2s, box-shadow .2s; }
+.rv-field input:focus, .rv-field textarea:focus { outline: none; border-color: rgba(var(--c-lilac), .6); box-shadow: 0 0 0 4px rgba(var(--c-lilac), .12); }
+.rv-count { position: absolute; right: 12px; bottom: 10px; font: 11px var(--mono); color: var(--muted); pointer-events: none; }
+.rv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.rv-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.rv-msg { margin: 0; font-size: 14px; color: rgb(var(--c-rose)); min-height: 1.4em; flex: 1; }
+.rv-msg.ok { color: rgb(var(--c-teal)); }
+.rv-form.sent { animation: rvSent .6s var(--ease); }
+@keyframes rvSent { 40% { transform: scale(.985); } }
+@media (max-width: 600px) {
+  .rv-form { padding: 20px 16px; border-radius: 20px; }
+  .rv-row { grid-template-columns: 1fr; }
+  .rv-foot .btn { width: 100%; justify-content: center; }
+}

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <!-- LED dot-matrix background -->
@@ -284,12 +284,37 @@
     </section>
 
     <!-- TESTIMONI -->
-    <section class="section voices" id="voices" hidden>
+    <section class="section voices" id="voices">
       <div class="section-head">
-        <span class="label reveal">08 — Kata Mereka</span>
+        <span class="label reveal">08 — Review</span>
         <h2 class="reveal">Kata para <em>Savoirist.</em></h2>
+        <p class="lead reveal" id="voiceSummary">Udah pernah nongkrong di Savoir? Ceritain pengalamanmu, biar member baru tahu rasanya.</p>
       </div>
       <div class="tm-rows" id="voiceRows"></div>
+
+      <form class="rv-form reveal" id="reviewForm" novalidate>
+        <div class="rv-head">
+          <b>Tulis review kamu</b>
+          <span>Tampil setelah dicek staff ✦</span>
+        </div>
+        <div class="rv-stars" role="radiogroup" aria-label="Rating">
+          <input type="radio" name="rating" id="rs5" value="5" /><label for="rs5" title="5 bintang">★</label>
+          <input type="radio" name="rating" id="rs4" value="4" /><label for="rs4" title="4 bintang">★</label>
+          <input type="radio" name="rating" id="rs3" value="3" /><label for="rs3" title="3 bintang">★</label>
+          <input type="radio" name="rating" id="rs2" value="2" /><label for="rs2" title="2 bintang">★</label>
+          <input type="radio" name="rating" id="rs1" value="1" /><label for="rs1" title="1 bintang">★</label>
+        </div>
+        <div class="rv-row">
+          <label class="rv-field"><span>Nama</span><input name="name" maxlength="40" autocomplete="nickname" placeholder="Nama panggilan" required /></label>
+          <label class="rv-field"><span>Username Discord <i>(opsional)</i></span><input name="user" maxlength="32" autocomplete="off" placeholder="username" /></label>
+        </div>
+        <label class="rv-field"><span>Review</span><textarea name="text" rows="3" maxlength="280" placeholder="Apa yang paling kamu suka dari Savoir?" required></textarea><small class="rv-count"><b id="rvCount">0</b>/280</small></label>
+        <input class="rv-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <div class="rv-foot">
+          <p class="rv-msg" id="rvMsg" role="status"></p>
+          <button class="btn btn-solid" type="submit" id="rvSubmit">Kirim review <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
     </section>
 
     <!-- CTA -->
@@ -375,9 +400,9 @@
     </div>
   </div>
 
-  <script src="data.js"></script>
-  <script src="hall.js"></script>
-  <script src="staff-profiles.js"></script>
-  <script src="script.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/hall.js"></script>
+  <script src="js/staff-profiles.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

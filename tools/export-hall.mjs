@@ -144,7 +144,7 @@ try {
     boards,
     top,
   };
-  const file = path.join(siteDir, "hall.js");
+  const file = path.join(siteDir, "public", "js", "hall.js");
   writeFileSync(file, `// Dibuat otomatis oleh tools/export-hall.mjs dari database bot. Jangan diedit manual.\nwindow.SAVOIR_HALL = ${JSON.stringify(hall, null, 2)};\n`);
   console.log(`hall.js ditulis: MOTM ${motm ? motm.name + (motm.provisional ? " (kandidat)" : "") : "(belum ada)"}, leaderboard ${hall.month}: ${Object.entries(boards).map(([k, v]) => k + " " + v.length).join(", ")}`);
 } finally {
