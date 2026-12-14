@@ -64,7 +64,7 @@ window.SAVOIR = {
       place: "Savoir #NewHome",
       tags: ["@Savoirist", "@Mobile Legends"],
       social: "TikTok @ofcsavoir",
-      poster: "assets/events/by-one-all-mage.jpg",
+      poster: "assets/events/by-one-all-mage.png",
       desc: "Duel 1 vs 1 khusus hero Mage. Tunjukin skill, strategi, dan power laning terbaikmu di Land of Dawn!",
       info: [
         ["Registrasi", "10 – 18 Desember 2026"],
