@@ -944,23 +944,31 @@
     const prog = () => { const h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; };
     addEventListener("scroll", prog, { passive: true });
     prog();
-    const nav = $("#nav"), burger = $("#burger"), links = $("#navLinks");
+    const nav = $("#nav"), links = $("#navLinks"), tabbar = $("#tabbar");
     let last = scrollY;
     addEventListener("scroll", () => {
       const y = scrollY;
-      nav.classList.toggle("hidden", y > last && y > 300 && !links.classList.contains("open"));
+      nav.classList.toggle("hidden", y > last && y > 300);
       last = y;
     }, { passive: true });
 
-    burger.addEventListener("click", () => {
-      const open = !links.classList.contains("open");
-      links.classList.toggle("open", open);
-      burger.setAttribute("aria-expanded", String(open));
-    });
-    $$("a", links).forEach((a) => a.addEventListener("click", () => { links.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }));
+    // tab bar bawah (HP): highlight tab aktif + pill yang geser
+    const pill = $(".tab-pill", tabbar);
+    const tabMap = { "#rules": "#faq", "#live": "#about" };
+    function setActive(id) {
+      $$("a", links).forEach((a) => a.classList.toggle("active", a.getAttribute("href") === id));
+      const tid = tabMap[id] || id;
+      let hit = null;
+      $$("a", tabbar).forEach((a) => { const on = a.getAttribute("href") === tid; a.classList.toggle("active", on); if (on) hit = a; });
+      if (hit && pill) { pill.style.width = hit.offsetWidth + "px"; pill.style.transform = "translateX(" + hit.offsetLeft + "px)"; pill.style.opacity = "1"; }
+    }
+    addEventListener("scroll", () => { if (scrollY < innerHeight * .5) setActive("#top"); }, { passive: true });
+    addEventListener("resize", () => { const a = $("a.active", tabbar); if (a) setActive(a.getAttribute("href")); });
+    setActive("#top");
+    $$("a", tabbar).forEach((a) => a.addEventListener("click", () => { if (navigator.vibrate) navigator.vibrate(8); }));
 
     const io = new IntersectionObserver((en) => en.forEach((e) => {
-      if (e.isIntersecting) $$("a", links).forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id));
+      if (e.isIntersecting) setActive("#" + e.target.id);
     }), { rootMargin: "-45% 0px -50% 0px" });
     $$("section[id]").forEach((s) => io.observe(s));
   }
