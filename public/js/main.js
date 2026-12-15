@@ -1157,6 +1157,7 @@
     const io = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: 0.5 });
     els.forEach((el) => io.observe(el));
     $("#onlineNow").textContent = (stats.online || 0).toLocaleString("id-ID");
+    setHeroCounts(stats);
 
     // refresh angka member & online tiap 60 detik (tanpa reload halaman)
     setInterval(async () => {
@@ -1164,7 +1165,7 @@
       const c = await fetchCounts();
       if (!c) return;
       stats.members = c.members; stats.online = c.online; stats.live = true;
-      $("#onlineNow").textContent = c.online.toLocaleString("id-ID");
+      $("#onlineNow").textContent = c.online.toLocaleString("id-ID"); setHeroCounts(stats);
       els.forEach((el) => {
         if (el.dataset.count === "members" || el.dataset.count === "online") el.textContent = stats[el.dataset.count].toLocaleString("id-ID");
       });
@@ -1558,6 +1559,48 @@
     });
   }
 
+  /* ---------- hero pro + footer ---------- */
+  function initHeroPro() {
+    const hero = $(".hero");
+    // aurora ngikutin kursor
+    if (!reduced && finePointer) hero.addEventListener("pointermove", (e) => {
+      const r = hero.getBoundingClientRect();
+      hero.style.setProperty("--ax", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+      hero.style.setProperty("--ay", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
+    }, { passive: true });
+    // tumpukan avatar staff
+    const P = window.SAVOIR_PROFILES || {};
+    const pics = Object.values(P).map((p) => p.avatar).filter(Boolean).slice(0, 5);
+    $("#heroStack").innerHTML = pics.map((src, i) => `<img src="${esc(src)}" alt="" style="--i:${i}" loading="lazy" onerror="this.remove()">`).join("") + '<span class="ht-more">+</span>';
+    // event berikutnya
+    const nx = splitEvents().upcoming[0];
+    if (nx) {
+      const box = $("#heroNext");
+      box.hidden = false;
+      $("#heroNextTitle").textContent = nx.title;
+      const tick = () => {
+        const d = nx.t - Date.now();
+        if (d <= 0) { $("#heroNextTime").innerHTML = '<span class="live-dot"></span> Live sekarang'; return; }
+        const day = Math.floor(d / 864e5), hr = Math.floor(d / 36e5) % 24, mn = Math.floor(d / 6e4) % 60;
+        $("#heroNextTime").textContent = day > 0 ? `${day} hari ${hr} jam lagi` : `${hr} jam ${mn} menit lagi`;
+      };
+      tick(); setInterval(tick, 30000);
+    }
+    // tombol ke atas + ring progres scroll
+    const up = $("#ftUp"), ring = up && up.querySelector(".ring");
+    if (up) {
+      up.addEventListener("click", () => scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+      const upd = () => { const max = document.documentElement.scrollHeight - innerHeight; ring.style.strokeDashoffset = String(100 - Math.min(100, (scrollY / Math.max(1, max)) * 100)); };
+      addEventListener("scroll", () => requestAnimationFrame(upd), { passive: true }); upd();
+    }
+  }
+  function setHeroCounts(st) {
+    const n = (v) => (v || 0).toLocaleString("id-ID");
+    if ($("#heroMembers")) $("#heroMembers").textContent = n(st.members) + (st.live ? "" : "+");
+    if ($("#ftMembers")) $("#ftMembers").textContent = n(st.members);
+    if ($("#ftOnline")) $("#ftOnline").textContent = n(st.online);
+  }
+
   function initHero() {
     const w = $("#heroWord");
     w.innerHTML = w.textContent.split("").map((c, i) => `<span class="ch" style="transition-delay:${0.1 + i * 0.07}s">${c}</span>`).join("");
@@ -1814,6 +1857,7 @@
   splitWords();
   initHero();
   initHeroFloat();
+  initHeroPro();
   initRail();
   initDiscord();
   initRulesChat();

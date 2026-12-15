@@ -96,6 +96,8 @@
   <main id="top">
     <!-- HERO -->
     <section class="hero">
+      <div class="hero-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="hero-grid" aria-hidden="true"></div>
       <a class="live-pill" id="livePill" href="#events" hidden><span class="live-dot"></span><b>LIVE</b> <span id="livePillText"></span></a>
       <p class="eyebrow reveal"><span class="pulse"></span> <span id="onlineNow">—</span> member lagi online</p>
       <h1 class="hero-logo" aria-label="savoir">
@@ -108,6 +110,16 @@
         <a class="btn btn-solid btn-lg magnetic" data-invite href="#" target="_blank" rel="noopener"><span>Join Discord</span><span class="arrow">→</span></a>
         <a class="btn btn-ghost btn-lg magnetic" href="#events"><span>Lihat Event</span></a>
       </div>
+      <div class="hero-trust reveal">
+        <div class="ht-stack" id="heroStack"></div>
+        <p><b id="heroMembers">1.000+</b> Savoirist udah gabung</p>
+      </div>
+      <a class="hero-next" id="heroNext" href="#events" hidden>
+        <span class="hn-tag">Next up</span>
+        <b id="heroNextTitle"></b>
+        <span class="hn-time" id="heroNextTime"></span>
+        <span class="hn-arrow">→</span>
+      </a>
       <div class="scroll-hint" aria-hidden="true"><span></span></div>
     </section>
 
@@ -332,13 +344,40 @@
   </main>
 
   <footer class="footer">
-    <a href="#top" class="brand">
-      <span class="brand-word">savoir</span>
-      <svg class="brand-star" viewBox="0 0 24 24"><use href="#star" /></svg>
-    </a>
-    <p class="muted">© <span id="year"></span> Savoir Community · <span id="est"></span>. Not affiliated with Discord Inc.</p>
-    <div class="socials" id="socials"></div>
-    <a href="#top" class="to-top">Back to top ↑</a>
+    <div class="ft-glow" aria-hidden="true"></div>
+    <div class="ft-top">
+      <div class="ft-brand">
+        <a href="#top" class="brand">
+          <img src="assets/logo-64.png" alt="" class="ft-logo" />
+          <span class="brand-word">savoir</span>
+        </a>
+        <p class="muted">Your comfort place di Discord ✦<br />Ngobrol, mabar, nobar, dan pulang ke rumah yang sama.</p>
+        <div class="ft-status"><span class="pulse"></span> <b id="ftOnline">—</b> online · <b id="ftMembers">—</b> member</div>
+        <a class="btn btn-solid magnetic" data-invite href="#" target="_blank" rel="noopener"><span>Join Discord</span><span class="arrow">→</span></a>
+      </div>
+      <nav class="ft-col" aria-label="Jelajah">
+        <h4>Jelajah</h4>
+        <a href="#about">About</a><a href="#events">Events</a><a href="#staff">Staff</a><a href="#hall">Leaderboard</a>
+      </nav>
+      <nav class="ft-col" aria-label="Komunitas">
+        <h4>Komunitas</h4>
+        <a href="#rules">Rules</a><a href="#faq">FAQ</a><a href="#card">Member Card</a><a href="#voices">Review</a>
+      </nav>
+      <div class="ft-col">
+        <h4>Sosial</h4>
+        <div class="socials" id="socials"></div>
+        <a data-invite href="#" target="_blank" rel="noopener">Discord <span>discord.gg/savoir</span></a>
+      </div>
+    </div>
+    <div class="ft-word" aria-hidden="true">savoir</div>
+    <div class="ft-bottom">
+      <p class="muted">© <span id="year"></span> Savoir Community · <span id="est"></span></p>
+      <p class="muted">Not affiliated with Discord Inc.</p>
+      <button class="ft-up" id="ftUp" aria-label="Kembali ke atas">
+        <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" /><circle class="ring" cx="22" cy="22" r="20" pathLength="100" /></svg>
+        <span>↑</span>
+      </button>
+    </div>
   </footer>
 
   <div class="toast" id="toast" role="status"></div>
