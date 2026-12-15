@@ -1854,3 +1854,4 @@ html, body { overflow-x: clip; }
 @keyframes nextInM { from { opacity: 0; transform: translateY(16px); } }
 @media (max-width: 520px) { .ft-bottom { flex-wrap: wrap; } .ft-bottom p:first-child { flex: 1 1 0; min-width: 0; } .ft-up { order: 2; } }
 @media (max-width: 640px) { .hero-bubble, .hero-float .bubble { display: none; } }
+@media (max-width: 640px) { .hf-bubble { display: none; } }
