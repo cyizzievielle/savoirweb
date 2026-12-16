@@ -1601,6 +1601,17 @@
     if ($("#ftOnline")) $("#ftOnline").textContent = n(st.online);
   }
 
+  /* ---------- transisi antar section ---------- */
+  function initSectionFx() {
+    if (reduced || !("IntersectionObserver" in window)) return;
+    const secs = Array.from(document.querySelectorAll(".section"));
+    document.documentElement.classList.add("sec-fx");
+    const io = new IntersectionObserver((en) => en.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("sec-in"); io.unobserve(e.target); }
+    }), { threshold: 0.06, rootMargin: "0px 0px -6% 0px" });
+    secs.forEach((x) => { if (x.getBoundingClientRect().top < innerHeight) x.classList.add("sec-in"); else io.observe(x); });
+  }
+
   function initHero() {
     const w = $("#heroWord");
     w.innerHTML = w.textContent.split("").map((c, i) => `<span class="ch" style="transition-delay:${0.1 + i * 0.07}s">${c}</span>`).join("");
@@ -1879,12 +1890,22 @@
   loadStats().then(initCounters);
 
   const started = performance.now();
+  // angka persen di loading screen
+  (() => {
+    const el = $("#ldPct"); if (!el) return; let p = 0;
+    const t = setInterval(() => {
+      if ($("#loader").classList.contains("done")) { el.textContent = 100; clearInterval(t); return; }
+      p = Math.min(99, p + Math.ceil((100 - p) / 7)); el.textContent = p;
+    }, 60);
+  })();
   let booted = false;
   const finish = () => {
     if (booted) return;
     booted = true;
     setTimeout(() => {
+      if ($("#ldPct")) $("#ldPct").textContent = 100;
       $("#loader").classList.add("done");
+      initSectionFx();
       document.body.classList.remove("loading");
       document.body.classList.add("ready");
       initReveal();

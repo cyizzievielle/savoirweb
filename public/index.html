@@ -36,11 +36,13 @@
 
   <!-- Preloader -->
   <div class="loader" id="loader" aria-hidden="true">
-    <div class="loader-logo">
-      <span class="loader-word">savoir</span>
-      <svg class="sparkle s1" viewBox="0 0 24 24"><use href="#star" /></svg>
+    <div class="ld-core">
+      <svg class="ld-ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" /><circle class="ld-arc" cx="60" cy="60" r="56" pathLength="100" /></svg>
+      <img class="ld-logo" src="assets/logo-256.png" alt="" />
+      <svg class="ld-star" viewBox="0 0 24 24"><use href="#star" /></svg>
     </div>
-    <div class="loader-bar"><span></span></div>
+    <div class="ld-word"><span>s</span><span>a</span><span>v</span><span>o</span><span>i</span><span>r</span></div>
+    <div class="ld-pct"><b id="ldPct">0</b>%</div>
   </div>
 
   <svg width="0" height="0" style="position:absolute">
@@ -372,7 +374,7 @@
     <div class="ft-word" aria-hidden="true">savoir</div>
     <div class="ft-bottom">
       <p class="muted">© <span id="year"></span> Savoir Community · <span id="est"></span></p>
-      <p class="muted">Not affiliated with Discord Inc.</p>
+      <p class="muted">Not affiliated with Discord Inc. <span class="ft-credit">· crafted by <a href="https://discord.com/users/776022128092774410" target="_blank" rel="noopener">cyizzie</a> ✦</span></p>
       <button class="ft-up" id="ftUp" aria-label="Kembali ke atas">
         <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" /><circle class="ring" cx="22" cy="22" r="20" pathLength="100" /></svg>
         <span>↑</span>

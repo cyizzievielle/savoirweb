@@ -1855,3 +1855,41 @@ html, body { overflow-x: clip; }
 @media (max-width: 520px) { .ft-bottom { flex-wrap: wrap; } .ft-bottom p:first-child { flex: 1 1 0; min-width: 0; } .ft-up { order: 2; } }
 @media (max-width: 640px) { .hero-bubble, .hero-float .bubble { display: none; } }
 @media (max-width: 640px) { .hf-bubble { display: none; } }
+
+/* ============ LOADING SCREEN (logo) ============ */
+.loader { flex-direction: column; gap: 22px; transition: clip-path 1s cubic-bezier(.77,0,.18,1), visibility 0s linear 1s; clip-path: inset(0 0 0 0); opacity: 1; }
+.loader.done { opacity: 1; visibility: hidden; clip-path: inset(0 0 100% 0); }
+.ld-core { position: relative; width: 120px; height: 120px; display: grid; place-items: center; animation: ldPop .8s var(--ease) both; }
+.ld-ring { position: absolute; inset: 0; transform: rotate(-90deg); animation: ldSpin 2.4s linear infinite; }
+.ld-ring circle { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.ld-ring .ld-arc { stroke: var(--fg); stroke-linecap: round; stroke-dasharray: 22 78; }
+.ld-logo { width: 78px; height: 78px; border-radius: 22px; box-shadow: 0 0 60px rgba(159,180,216,.25); animation: ldBreath 1.8s ease-in-out infinite; }
+.ld-star { position: absolute; width: 22px; top: 2px; right: 2px; color: var(--fg); animation: twinkle 1.6s var(--ease) infinite; }
+.ld-word { display: flex; font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: -0.02em; overflow: hidden; }
+.ld-word span { display: inline-block; animation: ldUp .7s var(--ease) both; }
+.ld-word span:nth-child(2) { animation-delay: .05s; } .ld-word span:nth-child(3) { animation-delay: .1s; }
+.ld-word span:nth-child(4) { animation-delay: .15s; } .ld-word span:nth-child(5) { animation-delay: .2s; } .ld-word span:nth-child(6) { animation-delay: .25s; }
+.ld-pct { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .1em; }
+.ld-pct b { color: var(--fg); font-weight: 500; display: inline-block; min-width: 2.2ch; text-align: right; }
+.loader.done .ld-core, .loader.done .ld-word, .loader.done .ld-pct { transform: translateY(-30px); opacity: 0; transition: transform .6s var(--ease), opacity .4s; }
+@keyframes ldPop { from { transform: scale(.6); opacity: 0; } }
+@keyframes ldSpin { to { transform: rotate(270deg); } }
+@keyframes ldBreath { 50% { transform: scale(.94); } }
+@keyframes ldUp { from { transform: translateY(110%); } }
+
+/* ============ TRANSISI SECTION ============ */
+.sec-fx .section { transition: opacity .9s var(--ease), transform 1s var(--ease), filter .9s var(--ease); }
+.sec-fx .section:not(.sec-in) { opacity: 0; transform: translateY(60px) scale(.985); filter: blur(6px); }
+.sec-fx .section > .label, .sec-fx .section .label { transition: letter-spacing 1.2s var(--ease); }
+.sec-fx .section:not(.sec-in) .label { letter-spacing: .3em; }
+/* garis pemisah yang "tergambar" saat section masuk */
+.sec-fx .section { position: relative; }
+.sec-fx .section::before { content: ""; position: absolute; left: 50%; top: 0; width: min(560px, 60%); height: 1px; transform: translateX(-50%) scaleX(0);
+  background: linear-gradient(90deg, transparent, rgba(var(--fg-rgb),.35), transparent); transition: transform 1.4s var(--ease) .2s; pointer-events: none; }
+.sec-fx .section.sec-in::before { transform: translateX(-50%) scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .sec-fx .section { opacity: 1 !important; transform: none !important; filter: none !important; } }
+
+/* ============ kredit pembuat (samar) ============ */
+.ft-credit { opacity: .35; transition: opacity .4s; font-size: 12px; }
+.ft-credit a { color: inherit; border-bottom: 1px dotted currentColor; }
+.ft-bottom:hover .ft-credit { opacity: .8; }
