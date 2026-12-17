@@ -1,6 +1,8 @@
 /* ============ SAVOIR — interactions ============ */
 (() => {
   const D = window.SAVOIR;
+  const { icon, paths } = window.SavoirIcons;
+  document.querySelectorAll("[data-icon]").forEach(el => { el.outerHTML = icon(el.dataset.icon); });
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -126,7 +128,7 @@
     // makin ke bawah (area konten), background makin redup biar teks enak dibaca
     function dimOnScroll() {
       const k = Math.min(1, scrollY / (H * 0.8));
-      cv.style.opacity = enabled ? String(1 - k * 0.6) : "0";
+      cv.style.opacity = enabled ? String(.22 - k * .15) : "0";
     }
 
     function setEnabled(on) {
@@ -228,7 +230,7 @@
           <img class="deco" alt="" hidden />
         </span>
         <span class="who"><b>${esc(m.name)}</b><small>${esc("@" + m.user)}</small></span>
-        <span class="view-hint">Lihat profil →</span>
+        <span class="staff-role">${m.roles.map(r=>esc(r.name)).join(" / ")}</span>
       </button>`;
   }
 
@@ -359,7 +361,7 @@
       const art = assetUrl(game.application_id, game.assets?.large_image);
       box.innerHTML = `
         <div class="act">
-          ${art ? `<img class="act-art" src="${esc(art)}" alt="" onerror="this.style.visibility='hidden'" />` : `<div class="act-art ph">🎮</div>`}
+          ${art ? `<img class="act-art" src="${esc(art)}" alt="" onerror="this.style.visibility='hidden'" />` : `<div class="act-art ph">${icon("game")}</div>`}
           <div class="act-info"><b>${esc(game.name)}</b>${game.details ? `<span>${esc(game.details)}</span>` : ""}${game.state ? `<span>${esc(game.state)}</span>` : ""}${game.timestamps?.start ? `<span id="gmTime"></span>` : ""}</div>
         </div>`;
       if (game.timestamps?.start) {
@@ -439,40 +441,27 @@
 
   function renderStaffTree() {
     const tree = D.staffTree;
-    const lead = tree.filter((d) => d.lead);
-    const divs = tree.filter((d) => !d.lead);
-    const people = staffById;
-    const filled = tree.filter((d) => d.members.length).length;
-
-    $("#staffMetrics").innerHTML = `
-      <div><b>${people.size}</b><span>Staff</span></div>
-      <div><b>${filled}<i>/${tree.length}</i></b><span>Divisions</span></div>`;
-
-    const tier = (d, i) => `
-      <div class="tier reveal" style="--d:${i * 0.12}s; --rc:${esc(d.color || "#f4f1ea")}">
-        <span class="tier-label">${esc(d.division)}</span>
-        <div class="tier-nodes">${d.members.map(memberNode).join("") || `<span class="vacant">Belum ada staff aktif</span>`}</div>
-      </div>`;
-
-    const branch = (d, i) => `
-      <div class="branch reveal" style="--d:${0.1 + i * 0.08}s; --rc:${esc(d.color || "#f4f1ea")}">
-        <div class="card division ${d.members.length ? "" : "empty-div"}">
-          <div class="div-head">
-            <span class="div-name">${esc(d.division)}</span>
-            <span class="div-count">${d.members.length}</span>
-          </div>
-          <div class="div-members">
-            ${d.members.map(memberNode).join("") || `<span class="vacant">Belum ada staff aktif di divisi ini</span>`}
-          </div>
-        </div>
-      </div>`;
-
-    $("#staffTree").innerHTML = `
-      <div class="tree-root reveal"><span class="brand-word">savoir</span>${STAR}</div>
-      <div class="tree-lead">${lead.map(tier).join("")}</div>
-      <div class="tree-branches">${divs.map(branch).join("")}</div>`;
-
-    $$(".member-node").forEach((n) => n.addEventListener("click", () => Profile.open(n.dataset.id)));
+    const filters = $("#staffMetrics"), grid = $("#staffTree");
+    const groups = [
+      { division: "Semua", members: [...staffById.values()] },
+      { division: "Pimpinan", members: tree.filter(d => d.lead).flatMap(d => d.members) },
+      ...tree.filter(d => !d.lead)
+    ].filter(d => d.members.length);
+    grid.innerHTML = [...staffById.values()].map(memberNode).join("");
+    const cards = $$(".member-node", grid);
+    cards.forEach(card => card.addEventListener("click", () => Profile.open(card.dataset.id)));
+    groups.forEach((group, index) => {
+      const ids = new Set(group.members.map(m => m.id));
+      const button = document.createElement("button");
+      button.setAttribute("aria-controls", "staffTree");
+      button.setAttribute("aria-pressed", String(index === 0));
+      button.innerHTML = `${esc(group.division)} <span>${ids.size}</span>`;
+      button.addEventListener("click", () => {
+        for (const b of filters.children) b.setAttribute("aria-pressed", String(b === button));
+        cards.forEach(card => { card.hidden = !ids.has(card.dataset.id); });
+      });
+      filters.append(button);
+    });
     hydrateProfiles();
   }
 
@@ -541,8 +530,8 @@
     return `<span class="av ${cls}" data-ini="${esc(initials(m.name))}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
   };
   const chanMention = (txt) => esc(txt).replace(/#([\w-]+)/g, '<span class="mention">#$1</span>');
-  const SPEAKER = '<svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  const BUBBLE = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 3 13.5z" opacity=".9"/></svg>';
+  const SPEAKER = icon("voice");
+  const BUBBLE = icon("chat");
 
   /* ---------- About: mockup server Discord ---------- */
   function renderDiscord() {
@@ -567,13 +556,13 @@
             ${(f.voice || []).map((v) => `<button class="dc-ch voice" data-i="${i}" data-ch="${esc(v)}"><span class="dc-hash">${SPEAKER}</span><span class="dc-ch-name">${esc(v)}</span></button>`).join("")}
           </div>`).join("")}
         </div>
-        <footer class="dc-me"><span class="av" data-ini="?"></span><span><b>kamu</b><small>belum join 👀</small></span></footer>
+        <footer class="dc-me"><span class="av" data-ini="?"></span><span><b>kamu</b><small>belum join</small></span></footer>
       </aside>
       <main class="dc-main">
         <header class="dc-top"><span class="dc-hash" id="dcIcon">#</span><b id="dcChan"></b><span class="dc-topic" id="dcTopic"></span></header>
         <div class="dc-msgs" id="dcMsgs" aria-live="polite"></div>
         <div class="dc-typing" id="dcTyping"><span class="dots"><i></i><i></i><i></i></span><b>savoir</b>&nbsp;sedang mengetik…</div>
-        <div class="dc-input"><span class="plus">+</span><span class="ph" id="dcPh">Kirim pesan</span><span class="emo">☺</span></div>
+        <div class="dc-input"><span class="plus">+</span><span class="ph" id="dcPh">Kirim pesan</span><span class="emo">${icon("smile")}</span></div>
       </main>
       <aside class="dc-members">
         <h4>Staff — ${staff.length}</h4>
@@ -595,15 +584,15 @@
       $$(".dc-cat", app).forEach((c) => c.classList.toggle("open", +c.dataset.i === i));
       $("#dcIcon", app).innerHTML = isVoice ? SPEAKER : "#";
       $("#dcChan", app).textContent = ch;
-      $("#dcTopic", app).textContent = `${f.icon} ${f.title}`;
-      $("#dcPh", app).textContent = isVoice ? `Ngobrol di 🔊 ${ch}` : `Kirim pesan ke #${ch}`;
+      $("#dcTopic", app).innerHTML = `${icon(f.icon)} ${esc(f.title)}`;
+      $("#dcPh", app).textContent = isVoice ? `Ngobrol di ${ch}` : `Kirim pesan ke #${ch}`;
       // channel aktif kelihatan di list (HP: list geser ke samping)
       const act = $(".dc-ch.active", app);
       if (act && chans.scrollWidth > chans.clientWidth + 4) chans.scrollTo({ left: act.offsetLeft - 12, behavior: reduced ? "auto" : "smooth" });
       const html = `
         <div class="dc-welcome">
-          <span class="dc-wicon">${esc(f.icon)}</span>
-          <h5>Selamat datang di ${isVoice ? "🔊 " : "#"}${esc(ch)}!</h5>
+          <span class="dc-wicon">${icon(f.icon)}</span>
+          <h5>Selamat datang di ${isVoice ? SPEAKER + " " : "#"}${esc(ch)}!</h5>
           <p>Ini awal dari ${isVoice ? "voice channel" : "channel"} <b>${esc(ch)}</b> di kategori ${esc(f.title)}.</p>
         </div>
         <div class="dc-msg">
@@ -612,8 +601,8 @@
             <div class="dc-head"><b>savoir</b><span class="dc-app-tag">APP</span><time>Hari ini pukul ${fmt.time.format(new Date())}</time></div>
             <p>${chanMention(f.desc)}</p>
             <div class="dc-embed">
-              <b>${esc(f.icon)} ${esc(f.title)}</b>
-              <div class="dc-embed-row">${list.map((c) => `<span class="mention">#${esc(c)}</span>`).join("")}${(f.voice || []).map((v) => `<span class="mention voice">🔊 ${esc(v)}</span>`).join("")}</div>
+              <b>${icon(f.icon)} ${esc(f.title)}</b>
+              <div class="dc-embed-row">${list.map((c) => `<span class="mention">#${esc(c)}</span>`).join("")}${(f.voice || []).map((v) => `<span class="mention voice">${SPEAKER} ${esc(v)}</span>`).join("")}</div>
             </div>
           </div>
         </div>`;
@@ -691,7 +680,7 @@
         <div class="slide-info">
           <span class="ev-type" data-t="${esc(e.type)}">${esc(typeLabel[e.type] || e.type)}</span>
           <h3>${esc(e.title)}</h3>
-          <p class="slide-meta">${fmt.full.format(d)} · ${fmt.time.format(d)} WIB<br />📍 ${esc(e.place)}</p>
+          <p class="slide-meta">${fmt.full.format(d)} · ${fmt.time.format(d)} WIB<br />${icon("pin")} ${esc(e.place)}</p>
           <div class="slide-act">
             <span class="slide-more">Lihat detail →</span>
             ${st === "up" ? `<a class="ev-btn" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Kalender</a>` : st === "live" ? `<a class="ev-btn ev-live" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Gabung →</a>` : ""}
@@ -791,7 +780,7 @@
   };
   const memAvatar = (m, cls = "") => avatar({ name: m.name, id: m.id, avatar: m.avatar || pf(m.id).avatar }, cls);
 
-  const HALL_CATS = { chat: "💬 Chat", voice: "🎧 Voice", donate: "💝 Donate", booster: "🚀 Booster" };
+  const HALL_CATS = { chat: "Chat", voice: "Voice", donate: "Donasi", booster: "Booster" };
   const hallCat = (H) => (H.boards?.chat?.length ? "chat" : Object.keys(HALL_CATS).find((k) => H.boards?.[k]?.length)) || "chat";
   const fmtVoiceShort = (sec) => { const t = Math.floor(sec / 60), h = Math.floor(t / 60), m = t % 60; return h > 0 ? `${h}j ${m}m` : `${m} menit`; };
   // angka yang dihitung naik per kategori: [nilai mentah, format]
@@ -809,7 +798,7 @@
     // podium: urutan tampil 2 - 1 - 3
     $("#podium").innerHTML = [list[1], list[0], list[2]].map((p, i) => p ? `
       <div class="pod pod-${[2, 1, 3][i]}" style="--i:${[1, 0, 2][i]}">
-        ${[2, 1, 3][i] === 1 ? '<span class="pod-crown" aria-hidden="true">👑</span>' : ""}
+        ${[2, 1, 3][i] === 1 ? `<span class="pod-crown" aria-hidden="true">${icon("crown")}</span>` : ""}
         ${memAvatar(p, "pod-av")}
         <b class="pod-name">${esc(p.name)}</b>
         ${p.level ? `<span class="lvl ${lvlTone(p.level)}">${esc(p.level)}</span>` : ""}
@@ -832,6 +821,28 @@
     if (!top.length && !Object.values(H.boards || {}).some((b) => b?.length)) { sec.hidden = true; return; }
     sec.hidden = false;
     $("#hallMonth").textContent = H.month || "";
+    const updated = $("#hallUpdated");
+    if (H.updated && Number.isFinite(Date.parse(H.updated))) {
+      updated.hidden = false;
+      updated.dateTime = H.updated;
+      const stamp = new Intl.DateTimeFormat("id-ID", {
+        day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta"
+      }).format(new Date(H.updated));
+      updated.textContent = `Diperbarui ${stamp} WIB`;
+    }
+    const featured = $("#motm"), m = H.motm;
+    if (m?.name) {
+      featured.hidden = false;
+      featured.innerHTML = `
+        <div class="motm-glow"></div>
+        <div class="motm-badge">${STAR} Member of the Month</div>
+        <p class="motm-month">${m.provisional ? "Kandidat · " : ""}${esc(m.month || H.month)}</p>
+        ${memAvatar(m, "motm-av")}
+        <h3>${esc(m.name)}</h3>
+        ${m.user ? `<p class="motm-user">@${esc(m.user)}</p>` : ""}
+        <div class="motm-stats">${(m.stats || []).map(([label, value]) =>
+          `<div><b>${esc(String(value))}</b><span>${esc(label)}</span></div>`).join("")}</div>`;
+    }
 
 
     renderBoard(H, hallCat(H));
@@ -885,11 +896,11 @@
     const rated = list.filter((t) => t.rating);
     if (rated.length) {
       const avg = rated.reduce((s, t) => s + t.rating, 0) / rated.length;
-      $("#voiceSummary").innerHTML = `<span class="rv-avg"><b>${avg.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</b><span class="rv-avg-stars" style="--p:${(avg / 5 * 100).toFixed(1)}%">★★★★★</span></span> dari ${rated.length} review member. Udah pernah nongkrong di Savoir? Tulis punyamu juga.`;
+      $("#voiceSummary").innerHTML = `<span class="rv-avg"><b>${avg.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</b><span class="rv-avg-stars" style="--p:${(avg / 5 * 100).toFixed(1)}%">${icon("star").repeat(5)}<i>${icon("star").repeat(5)}</i></span></span> dari ${rated.length} review member. Udah pernah nongkrong di Savoir? Tulis punyamu juga.`;
     }
     const card = (t) => `
       <figure class="tm">
-        <header>${memAvatar(t, "tm-av")}<span><b>${esc(t.name)}</b><small>${t.user ? `@${esc(t.user)}` : esc(t.role || "Savoirist")}${t.since ? ` · sejak ${esc(t.since)}` : ""}</small></span>${t.rating ? `<span class="tm-stars" aria-label="${t.rating} dari 5 bintang">${"★".repeat(t.rating)}<i>${"★".repeat(5 - t.rating)}</i></span>` : ""}</header>
+        <header>${memAvatar(t, "tm-av")}<span><b>${esc(t.name)}</b><small>${t.user ? `@${esc(t.user)}` : esc(t.role || "Savoirist")}${t.since ? ` · sejak ${esc(t.since)}` : ""}</small></span>${t.rating ? `<span class="tm-stars" aria-label="${t.rating} dari 5 bintang">${icon("star").repeat(t.rating)}<i>${icon("star").repeat(5 - t.rating)}</i></span>` : ""}</header>
         <blockquote>${chanMention(t.text)}</blockquote>
       </figure>`;
     if (list.length < 3) {
@@ -933,7 +944,7 @@
         if (!r.ok) throw new Error(out.error || "Gagal mengirim, coba lagi nanti.");
         f.reset(); $("#rvCount").textContent = "0";
         f.classList.add("sent");
-        say("Makasih! Review kamu udah masuk dan bakal tampil setelah dicek staff 🫶", true);
+        say("Makasih! Review kamu udah masuk dan bakal tampil setelah dicek staff.", true);
         const b = btn.getBoundingClientRect();
         sparkleBurst(b.left + b.width / 2, b.top + b.height / 2, 28);
       } catch (err) {
@@ -956,30 +967,30 @@
       .replace(/@(Savoirist|everyone|here)\b/g, '<span class="mention">@$1</span>');
     let n = 0;
     const msgs = [
-      { head: true, html: `<span class="cw-h1">📜 SAVOIR RULES</span>${md(R.intro)}<br /><br /><span class="rb">${md(R.refs).replace("Discord Community Guidelines", '<a href="https://discord.com/guidelines" target="_blank" rel="noopener">Discord Community Guidelines</a>').replace("Discord Terms of Service", '<a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a>')}</span>` },
+      { head: true, html: `<span class="cw-h1">${icon("rules")} SAVOIR RULES</span>${md(R.intro)}<br /><br /><span class="rb">${md(R.refs).replace("Discord Community Guidelines", '<a href="https://discord.com/guidelines" target="_blank" rel="noopener">Discord Community Guidelines</a>').replace("Discord Terms of Service", '<a href="https://discord.com/terms" target="_blank" rel="noopener">Discord Terms of Service</a>')}</span>` },
       ...R.groups.map((g) => {
-        const from = n + 1, list = g.items.map(([e, ti, pt, body]) => `<span class="cw-rule"><span class="cw-re">${e}</span><span><b><span class="rn">${++n}.</span> ${esc(ti)}</b> <span class="cw-pt" title="Rentang poin sanksi">${esc(pt)}</span><br /><span class="rb">${md(body)}</span></span></span>`).join("");
-        return { html: `<span class="cw-h3">${g.emoji} ${esc(g.title)} <small>(${from}–${n})</small></span>${list}` };
+        const from = n + 1, list = g.items.map(([e, ti, pt, body]) => `<span class="cw-rule"><span class="cw-re">${icon(e)}</span><span><b><span class="rn">${++n}.</span> ${esc(ti)}</b> <span class="cw-pt" title="Rentang poin sanksi">${esc(pt)}</span><br /><span class="rb">${md(body)}</span></span></span>`).join("");
+        return { html: `<span class="cw-h3">${icon(g.icon)} ${esc(g.title)} <small>(${from}–${n})</small></span>${list}` };
       }),
-      { html: `<span class="cw-h3">⚖️ SISTEM POIN</span><span class="cw-points">${R.points.map(([e, p, s]) => `<span><i>${e}</i><b>${esc(p)}</b><span>→ ${esc(s)}</span></span>`).join("")}</span><span class="cw-quote">${md(R.pointsNote)}</span>` },
-      { html: `<span class="cw-h3">📌 CATATAN</span><ul class="cw-ul">${R.notes.map((x) => `<li>${md(x)}</li>`).join("")}</ul><small class="cw-sub">${esc(R.outro)}</small>`, reacts: [["✅", 312], ["🫶", 148], ["✦", 57]] },
+      { html: `<span class="cw-h3">${icon("scale")} SISTEM POIN</span><span class="cw-points">${R.points.map(([e, p, s]) => `<span><i>${icon(e)}</i><b>${esc(p)}</b><span>→ ${esc(s)}</span></span>`).join("")}</span><span class="cw-quote">${md(R.pointsNote)}</span>` },
+      { html: `<span class="cw-h3">${icon("bookmark")} CATATAN</span><ul class="cw-ul">${R.notes.map((x) => `<li>${md(x)}</li>`).join("")}</ul><small class="cw-sub">${esc(R.outro)}</small>`, reacts: [["check", 312, "Setuju"], ["heart", 148, "Suka"], ["sparkle", 57, "Bintang"]] },
     ];
     box.innerHTML = `
-      <header class="cw-head"><span class="dc-hash">#</span><b>📜 rules</b><span class="cw-topic">baca dulu sebelum ngobrol ✦</span><span class="cw-pin" title="Pinned">📌</span></header>
+      <header class="cw-head"><span class="dc-hash">#</span><b>${icon("rules")} rules</b><span class="cw-topic">baca dulu sebelum ngobrol ✦</span><span class="cw-pin" title="Pinned">${icon("bookmark")}</span></header>
       <div class="cw-body">
         <div class="cw-day"><span>Hari ini</span></div>
         ${msgs.map((m) => `
         <div class="cw-msg ${m.head ? "head" : ""}">
           ${m.head ? avatar(bot, "cw-av") : `<time class="cw-side">${t}</time>`}
           <div class="cw-content">
-            ${m.head ? `<div class="dc-head"><b class="cw-name" style="--rc:${bot.color}">${bot.name}</b><span class="cw-bot">✓ APP</span><time>Hari ini pukul ${t}</time></div>` : ""}
+            ${m.head ? `<div class="dc-head"><b class="cw-name" style="--rc:${bot.color}">${bot.name}</b><span class="cw-bot">${icon("check")} APP</span><time>Hari ini pukul ${t}</time></div>` : ""}
             <p>${m.html}</p>
-            ${m.reacts ? `<div class="cw-reacts">${m.reacts.map(([e, k]) => `<button class="cw-react" data-n="${k}" aria-label="Reaksi ${e}"><span>${e}</span><b>${k}</b></button>`).join("")}</div>` : ""}
+            ${m.reacts ? `<div class="cw-reacts">${m.reacts.map(([e, k, label]) => `<button class="cw-react" data-n="${k}" aria-label="Reaksi ${label}"><span>${icon(e)}</span><b>${k}</b></button>`).join("")}</div>` : ""}
           </div>
         </div>`).join("")}
         <div class="cw-typing"><span class="dots"><i></i><i></i><i></i></span><b>${bot.name}</b>&nbsp;sedang mengetik…</div>
       </div>
-      <footer class="cw-input">🔒 Kamu nggak punya izin buat kirim pesan di channel ini.</footer>`;
+      <footer class="cw-input">${icon("lock")} Kamu nggak punya izin buat kirim pesan di channel ini.</footer>`;
   }
 
   function initRulesChat() {
@@ -1041,13 +1052,14 @@
         e.social && ["Social Media", e.social],
         ...(e.info || []),
       ].filter(Boolean);
-      $("#evDetails").innerHTML = rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+      const detailIcons = { "Hari/Tanggal": "calendar", Tempat: "pin", Host: "user", "Special Tag": "sparkle", "Social Media": "link" };
+      $("#evDetails").innerHTML = rows.map(([k, v]) => `<div><dt>${icon(detailIcons[k] || "info")} ${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
       $("#evBody").textContent = e.body || e.desc || "";
       $("#evRulesWrap").hidden = !e.rules?.length;
       $("#evRules").innerHTML = (e.rules || []).map((r) => `<li>${esc(r)}</li>`).join("");
       const cta = e.cta ? `<a class="btn btn-solid" href="${esc(e.cta.url)}" target="_blank" rel="noopener">${esc(e.cta.label)} →</a>` : "";
       $("#evActions").innerHTML = upcoming
-        ? cta + `<a class="btn ${cta ? "btn-ghost" : "btn-solid"}" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">＋ Google Calendar</a><a class="btn btn-ghost" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Join Discord</a>`
+        ? cta + `<a class="btn ${cta ? "btn-ghost" : "btn-solid"}" href="${esc(gcalUrl(e))}" target="_blank" rel="noopener">${icon("calendar")} Google Calendar</a><a class="btn btn-ghost" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Join Discord</a>`
         : `<a class="btn btn-ghost" href="${esc(D.inviteUrl)}" target="_blank" rel="noopener">Join biar nggak ketinggalan event berikutnya →</a>`;
       m.hidden = false;
       $(".ev-scroll", m).scrollTop = 0;
@@ -1256,23 +1268,23 @@
     const pal = $("#palette"), input = $("#palInput"), list = $("#palList");
     const go = (sel) => () => $(sel)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     const items = [
-      { icon: "✦", label: "Join Discord", hint: "Aksi", run: () => window.open(D.inviteUrl, "_blank", "noopener") },
-      { icon: "⧉", label: "Copy invite link", hint: "Aksi", run: () => $("#copyInvite").click() },
-      { icon: "☀", label: "Ganti tema terang / gelap", hint: "Tampilan", run: () => $("#themeToggle").click() },
-      { icon: "◐", label: "Nyalain / matiin efek background", hint: "Tampilan", run: () => $("#bgToggle").click() },
-      { icon: "↑", label: "Ke atas", hint: "Halaman", run: go("#top") },
-      { icon: "◎", label: "About", hint: "Halaman", run: go("#about") },
-      { icon: "◷", label: "Events", hint: "Halaman", run: go("#events") },
-      { icon: "◈", label: "Staff", hint: "Halaman", run: go("#staff") },
-      { icon: "🏆", label: "Leaderboard + Member of the Month", hint: "Halaman", run: go("#hall") },
-      { icon: "§", label: "Rules", hint: "Halaman", run: go("#rules") },
-      { icon: "?", label: "FAQ", hint: "Halaman", run: go("#faq") },
+      { icon: "sparkle", label: "Join Discord", hint: "Aksi", run: () => window.open(D.inviteUrl, "_blank", "noopener") },
+      { icon: "link", label: "Copy invite link", hint: "Aksi", run: () => $("#copyInvite").click() },
+      { icon: "moon", label: "Ganti tema terang / gelap", hint: "Tampilan", run: () => $("#themeToggle").click() },
+      { icon: "art", label: "Nyalain / matiin efek background", hint: "Tampilan", run: () => $("#bgToggle").click() },
+      { icon: "up", label: "Ke atas", hint: "Halaman", run: go("#top") },
+      { icon: "info", label: "About", hint: "Halaman", run: go("#about") },
+      { icon: "calendar", label: "Events", hint: "Halaman", run: go("#events") },
+      { icon: "team", label: "Staff", hint: "Halaman", run: go("#staff") },
+      { icon: "trophy", label: "Leaderboard + Member of the Month", hint: "Halaman", run: go("#hall") },
+      { icon: "rules", label: "Rules", hint: "Halaman", run: go("#rules") },
+      { icon: "help", label: "FAQ", hint: "Halaman", run: go("#faq") },
       ...[...staffById.values()].map((m) => ({
         icon: initialsOf(m.name), label: m.name, sub: "@" + m.user, hint: m.roles.map((r) => r.name).join(", "),
         run: () => Profile.open(m.id), person: true,
       })),
       ...[...splitEvents().upcoming, ...splitEvents().past].map((e) => ({
-        icon: "◷", label: e.title, sub: `${fmt.full.format(new Date(e.t))} · ${fmt.time.format(new Date(e.t))} WIB`, hint: e.t > Date.now() ? "Event" : "Event selesai", run: () => EventModal.open(e),
+        icon: "calendar", label: e.title, sub: `${fmt.full.format(new Date(e.t))} · ${fmt.time.format(new Date(e.t))} WIB`, hint: e.t > Date.now() ? "Event" : "Event selesai", run: () => EventModal.open(e),
       })),
     ];
     let shown = [], idx = 0;
@@ -1284,7 +1296,7 @@
       list.innerHTML = shown.length
         ? shown.map((it, i) => `
           <li class="pal-item ${i === idx ? "sel" : ""}" data-i="${i}" role="option" aria-selected="${i === idx}">
-            <span class="pal-ic ${it.person ? "person" : ""}">${esc(it.icon)}</span>
+            <span class="pal-ic ${it.person ? "person" : ""}">${it.person ? esc(it.icon) : icon(it.icon)}</span>
             <span class="pal-txt"><b>${esc(it.label)}</b>${it.sub ? `<small>${esc(it.sub)}</small>` : ""}</span>
             <span class="pal-hint">${esc(it.hint)}</span>
           </li>`).join("")
@@ -1420,7 +1432,7 @@
     $("#themeToggle").addEventListener("click", () => {
       const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
       applyTheme(next, true);
-      toast(next === "light" ? "Tema terang ☀" : "Tema gelap ☾");
+      toast(next === "light" ? "Tema terang" : "Tema gelap");
     });
     // ikut setting HP/laptop, selama user belum milih manual
     matchMedia("(prefers-color-scheme: light)").addEventListener("change", (e) => {
@@ -1526,46 +1538,24 @@
   }
 
   /* ---------- hero ---------- */
-  /* ---------- hero: avatar melayang + chat bubble ---------- */
+  /* ---------- hero: avatar komunitas ---------- */
   function initHeroFloat() {
     const hero = $(".hero");
     if (!hero || !window.SAVOIR_PROFILES) return;
-    const P = [...staffById.values()].map((m) => ({ avatar: pf(m.id).avatar, globalName: m.name })).filter((p) => p.avatar);
-    if (!P.length) return;
+    const photos = [...staffById.keys()].map(id => pf(id).avatar).filter(Boolean);
+    if (!photos.length) return;
     const wrap = document.createElement("div");
     wrap.className = "hero-float"; wrap.setAttribute("aria-hidden", "true");
-    const spots = [[8,22],[90,18],[4,62],[94,58],[16,86],[84,84],[26,10],[72,8]];
-    P.slice(0, spots.length).forEach((p, i) => {
+    const spots = [[11,39],[89,61],[25,82],[65,13],[15,70],[85,30]];
+    wrap.innerHTML = '<div class="orbit"></div>';
+    photos.slice(0, spots.length).forEach((src, i) => {
       const el = document.createElement("span");
       el.className = "hf-av";
       el.style.cssText = `left:${spots[i][0]}%;top:${spots[i][1]}%;--d:${(i * 0.7).toFixed(1)}s;--s:${(0.75 + (i % 3) * 0.2).toFixed(2)}`;
-      el.innerHTML = `<img src="${p.avatar}" alt="" loading="lazy" onerror="this.parentNode.remove()">`;
+      el.innerHTML = `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.remove()">`;
       wrap.appendChild(el);
     });
-    const lines = ["ada yang mabar ML? 🎮", "gn semua 🌙", "stage jam 8 yaa ✦", "req lagu dong 🎧", "welcome member baru! 👋", "nobar kapan lagi 🍿", "hari ini seru bgt 🫶"];
-    const bub = document.createElement("div");
-    bub.className = "hf-bubble";
-    wrap.appendChild(bub);
     hero.prepend(wrap);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let n = 0;
-    const show = () => {
-      if (document.hidden) return;
-      const p = P[n % P.length], spot = spots[n % Math.min(P.length, spots.length)];
-      bub.innerHTML = `<img src="${p.avatar}" alt=""><span><b>${esc(p.globalName || "")}</b>${lines[n % lines.length]}</span>`;
-      const L = spot[0] < 50;
-      bub.style.left = L ? "4%" : "auto"; bub.style.right = L ? "auto" : "4%";
-      bub.style.top = (spot[1] > 50 ? 74 : 22) + "%";
-      bub.classList.remove("on"); void bub.offsetWidth; bub.classList.add("on");
-      n++;
-    };
-    setTimeout(show, 1800);
-    setInterval(show, 3600);
-    hero.addEventListener("pointermove", (e) => {
-      const r = hero.getBoundingClientRect();
-      wrap.style.setProperty("--mx", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-      wrap.style.setProperty("--my", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-    });
   }
 
   /* ---------- hero pro + footer ---------- */
@@ -1699,7 +1689,9 @@
     lilac:  { name: "Lilac",     c: ["#18122a", "#3f2c6a", "#c9b2ff"] },
     rose:   { name: "Rose",      c: ["#1f1216", "#5a2b3a", "#f0b3c4"] },
   };
-  const MC_VIBES = ["🌙 Night owl", "🎮 Gamer", "🎧 Music lover", "🎨 Artist", "💬 Chatterbox", "🫶 Listener"];
+  const vibeIcons = { "Night owl": "moon", Gamer: "game", "Music lover": "audio", Artist: "art", Chatterbox: "chat", Listener: "heart" };
+  const MC_VIBES = Object.keys(vibeIcons);
+  const vibeLabel = v => `${icon(vibeIcons[v])} ${esc(v)}`;
 
   function initMemberCard() {
     const form = $("#mcForm"), card = $("#mcard"), stage = $("#mcStage");
@@ -1713,7 +1705,9 @@
     const clampSince = (v) => (!v ? today : v < founded ? founded : v > today ? today : v);
     st.since = clampSince(st.since);
 
-    $("#mcVibes").innerHTML = MC_VIBES.map((v) => `<button type="button" class="mc-chip" data-v="${esc(v)}">${esc(v)}</button>`).join("");
+    // Older saved cards used an emoji prefix.
+    st.vibe = MC_VIBES.find(v => String(st.vibe).endsWith(v)) || MC_VIBES[0];
+    $("#mcVibes").innerHTML = MC_VIBES.map((v) => `<button type="button" class="mc-chip" data-v="${esc(v)}">${vibeLabel(v)}</button>`).join("");
     $("#mcSwatches").innerHTML = Object.entries(MC_COLORS).map(([k, p]) =>
       `<button type="button" class="mc-sw" data-c="${k}" title="${p.name}" aria-label="${p.name}" style="--a:${p.c[1]};--b:${p.c[2]}"></button>`).join("");
     form.name.value = st.name; form.user.value = st.user; form.since.value = st.since;
@@ -1727,7 +1721,7 @@
       card.style.setProperty("--c0", p[0]); card.style.setProperty("--c1", p[1]); card.style.setProperty("--c2", p[2]);
       $("#mcName").textContent = st.name || "Nama Kamu";
       $("#mcUser").textContent = "@" + (st.user || "username").replace(/^@/, "");
-      $("#mcVibe").textContent = st.vibe;
+      $("#mcVibe").innerHTML = vibeLabel(st.vibe);
       $("#mcSince").textContent = st.since ? monthFmt.format(new Date(st.since + "-01T00:00:00")).toUpperCase() : "—";
       $("#mcNo").textContent = cardNo();
       $("#mcCode").innerHTML = codeBits().map((b) => `<i class="${b ? "on" : ""}"></i>`).join("");
@@ -1823,9 +1817,17 @@
       g.fillText("@" + (st.user || "username").replace(/^@/, ""), W / 2, 1000);
       // vibe pill
       g.font = '600 36px "Inter", sans-serif';
-      const vw = g.measureText(st.vibe).width + 72;
+      const vw = g.measureText(st.vibe).width + 120;
       g.fillStyle = "rgba(255,255,255,.1)"; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - vw / 2, 1050, vw, 76, 38) : g.rect(W / 2 - vw / 2, 1050, vw, 76); g.fill();
-      g.fillStyle = "#f4f1ea"; g.fillText(st.vibe, W / 2, 1100);
+      g.fillStyle = "#f4f1ea"; g.fillText(st.vibe, W / 2 + 24, 1100);
+      g.save();
+      g.translate((W - vw) / 2 + 36, 1070);
+      g.scale(1.5, 1.5);
+      g.strokeStyle = g.fillStyle;
+      g.lineWidth = 1.75;
+      g.lineCap = g.lineJoin = "round";
+      g.stroke(new Path2D(paths[vibeIcons[st.vibe]]));
+      g.restore();
 
       // bawah
       g.strokeStyle = "rgba(255,255,255,.14)"; g.beginPath(); g.moveTo(84, 1250); g.lineTo(W - 84, 1250); g.stroke();

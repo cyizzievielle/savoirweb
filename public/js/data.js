@@ -33,17 +33,17 @@ window.SAVOIR = {
   // Kategori / channel unggulan, tampil sebagai mockup Discord di section About.
   // channels = text channel, voice = voice/stage channel (opsional)
   features: [
-    { icon: "💭", title: "Main Lounge", tag: "#general-chat", channels: ["general-chat", "international-chat", "confession"],
+    { icon: "chat", title: "Main Lounge", tag: "#general-chat", channels: ["general-chat", "international-chat", "confession"],
       desc: "Tempat nongkrong utama. Ngobrol santai di #general-chat, ketemu teman luar negeri di #international-chat, atau curhat diam-diam lewat #confession." },
-    { icon: "🎮", title: "Gaming", tag: "#gaming", channels: ["gaming"],
+    { icon: "game", title: "Gaming", tag: "#gaming", channels: ["gaming"],
       desc: "Cari teman mabar Mobile Legends, Valorant, Roblox, Free Fire, Genshin, sampai Minecraft. Ambil role game kamu, langsung ketemu squad." },
-    { icon: "🎧", title: "Voice & Music", tag: "#req-music", channels: ["req-music"], voice: ["Join To Create", "Savoir Radio"],
+    { icon: "audio", title: "Voice & Music", tag: "#req-music", channels: ["req-music"], voice: ["Join To Create", "Savoir Radio"],
       desc: "Bikin voice room sendiri lewat Join To Create, request lagu di #req-music, dan dengerin Savoir Radio yang nyala 24/7, lengkap dengan lirik, filter bassboost/nightcore/8D, dan music profile card." },
-    { icon: "🖤", title: "Community Hub", tag: "#whisper-wall", channels: ["whisper-wall"],
+    { icon: "heart", title: "Community Hub", tag: "#whisper-wall", channels: ["whisper-wall"],
       desc: "Bagiin konten dan link, cari moots, rayain ulang tahun bareng, atau tumpahin isi kepala di #whisper-wall. Yang ditulis di wall, tetap di wall." },
-    { icon: "🏆", title: "Levels & Roles", tag: "#monthly-leaderboard", channels: ["monthly-leaderboard"],
+    { icon: "trophy", title: "Levels & Roles", tag: "#monthly-leaderboard", channels: ["monthly-leaderboard"],
       desc: "Makin aktif, makin tinggi levelmu, dari Newcomer sampai Ascendant. Bersaing di leaderboard bulanan, rebut gelar Member of the Month, dan buka perks eksklusif buat Booster & Patron, termasuk custom role." },
-    { icon: "🎉", title: "Events & Giveaway", tag: "#giveaway", channels: ["giveaway"], voice: ["STAGE"],
+    { icon: "gift", title: "Events & Giveaway", tag: "#giveaway", channels: ["giveaway"], voice: ["STAGE"],
       desc: "Event seru di STAGE, giveaway rutin, plus bot mini game kayak OwO, Mudae, Tarot Daily, dan Flame Streak buat ngisi waktu." },
   ],
 
@@ -81,11 +81,11 @@ window.SAVOIR = {
         "Peserta wajib mengikuti arahan panitia.",
       ],
       cta: { label: "Daftar via DM Ramzy", url: "https://discord.com/users/633920703523061760" },
-      body: `Kami akan mengadakan event By One All Mage, sebuah pertandingan 1 vs 1 yang mempertemukan para pengguna hero Mage untuk menunjukkan skill, strategi, dan kemampuan terbaik mereka di Land of Dawn! 🔥
+      body: `Kami akan mengadakan event By One All Mage, sebuah pertandingan 1 vs 1 yang mempertemukan para pengguna hero Mage untuk menunjukkan skill, strategi, dan kemampuan terbaik mereka di Land of Dawn!
 
 Siapkan Mage andalan kalian, susun strategi terbaik, dan buktikan siapa yang pantas menjadi Mage terkuat di Savoir!
 
-Jadi, kalian ready buat nunjukin power laning kalian? 🔮`,
+Jadi, kalian ready buat nunjukin power laning kalian?`,
     },
     {
       title: "Whispers of Her",
@@ -121,7 +121,7 @@ untuk setiap perempuan yang sedang bahagia, yang sedang kehilangan arah, yang se
 
 Mari kita jadikan malam ini sebagai kesempatan untuk mengenal satu sama lain, mempererat kebersamaan, dan membuat Savoir terasa lebih seperti rumah bagi kita semua.
 
-Let’s get closer and make new memories together! 🤍`,
+Let’s get closer and make new memories together!`,
     },
     {
       title: "Spirited Away Movie Night",
@@ -134,13 +134,13 @@ Let’s get closer and make new memories together! 🤍`,
       social: "TikTok",
       poster: "assets/events/spirited-away.png",
       desc: "Nobar Spirited Away bareng-bareng di Stage. Siapin camilan dan ajak teman!",
-      body: `Jangan lupa, hari ini kita akan mengadakan event Nobar Spirited Away! 🍿✨
+      body: `Jangan lupa, hari ini kita akan mengadakan event Nobar Spirited Away!
 
 Siapkan camilan kalian, luangkan waktunya, dan ajak teman-teman lainnya untuk ikut menikmati petualangan seru bersama kita!
 
-Jangan sampai terlewat, ya! Mari kita habiskan malam ini dengan cerita, tawa, dan sedikit keajaiban bersama Savoir. 🤍
+Jangan sampai terlewat, ya! Mari kita habiskan malam ini dengan cerita, tawa, dan sedikit keajaiban bersama Savoir.
 
-See you tonight, everyone! 🌙`,
+See you tonight, everyone!`,
     },
   ],
 
@@ -215,29 +215,29 @@ See you tonight, everyone! 🌙`,
     intro: "Seluruh @Savoirist wajib mematuhi peraturan berikut demi menjaga kenyamanan, keamanan, dan suasana positif di dalam **Server Savoir**.",
     refs: "Peraturan ini mengacu pada Discord Community Guidelines dan Discord Terms of Service. Pelanggaran terhadap peraturan Discord maupun aturan **Savoir** dapat dikenakan tindakan oleh Staff.",
     groups: [
-      { emoji: "📜", title: "Etika & Interaksi", items: [
-        ["🤝", "Respect Others", "1–6", "Hormati seluruh member. Dilarang menghina, diskriminasi, bullying, pelecehan, ancaman, toxic, provokasi, atau membuat drama."],
-        ["💬", "Use Channels Properly", "1", "Gunakan channel sesuai fungsinya. Dilarang OOT berlebihan, spam mention, atau menggunakan `@everyone`/`@here` tanpa izin Staff."],
-        ["🔊", "Voice Channel", "1–3", "Jaga kenyamanan VC. Hindari mic berisik, teriakan, spam soundboard, dan mengganggu percakapan."],
-        ["🪪", "Username & Profile", "1–5", "Username, display name, dan avatar harus sopan. Dilarang menggunakan identitas Staff/member lain atau konten ofensif."],
-        ["🚫", "Spam", "2–4", "Dilarang spam chat, emoji, sticker, caps, command bot, voice, maupun soundboard."],
+      { icon: "rules", title: "Etika & Interaksi", items: [
+        ["team", "Respect Others", "1–6", "Hormati seluruh member. Dilarang menghina, diskriminasi, bullying, pelecehan, ancaman, toxic, provokasi, atau membuat drama."],
+        ["chat", "Use Channels Properly", "1", "Gunakan channel sesuai fungsinya. Dilarang OOT berlebihan, spam mention, atau menggunakan `@everyone`/`@here` tanpa izin Staff."],
+        ["voice", "Voice Channel", "1–3", "Jaga kenyamanan VC. Hindari mic berisik, teriakan, spam soundboard, dan mengganggu percakapan."],
+        ["card", "Username & Profile", "1–5", "Username, display name, dan avatar harus sopan. Dilarang menggunakan identitas Staff/member lain atau konten ofensif."],
+        ["ban", "Spam", "2–4", "Dilarang spam chat, emoji, sticker, caps, command bot, voice, maupun soundboard."],
       ]},
-      { emoji: "🛡️", title: "Keamanan & Konten", items: [
-        ["🔗", "Server Link & Promotion", "5–6", "Dilarang mengirim invite/link server Discord lain, promosi komunitas, iklan, maupun DM promosi tanpa izin Staff."],
-        ["🛡️", "Scam & Phishing", "6", "Segala bentuk scam, phishing, malware, token logger, atau penipuan digital akan dikenakan Permanent Ban."],
-        ["🔞", "NSFW & Illegal Content", "6", "Dilarang mengirim konten NSFW, vulgar, gore, perjudian, cheat, crack, atau aktivitas ilegal lainnya."],
-        ["⚖️", "Sensitive Topics", "1–4", "Hindari politik, agama, SARA, atau topik yang berpotensi memicu konflik."],
-        ["🤖", "Bot Abuse", "2–4", "Dilarang spam command, exploit bug, maupun abuse fitur bot."],
+      { icon: "shield", title: "Keamanan & Konten", items: [
+        ["link", "Server Link & Promotion", "5–6", "Dilarang mengirim invite/link server Discord lain, promosi komunitas, iklan, maupun DM promosi tanpa izin Staff."],
+        ["shield", "Scam & Phishing", "6", "Segala bentuk scam, phishing, malware, token logger, atau penipuan digital akan dikenakan Permanent Ban."],
+        ["warning", "NSFW & Illegal Content", "6", "Dilarang mengirim konten NSFW, vulgar, gore, perjudian, cheat, crack, atau aktivitas ilegal lainnya."],
+        ["scale", "Sensitive Topics", "1–4", "Hindari politik, agama, SARA, atau topik yang berpotensi memicu konflik."],
+        ["bot", "Bot Abuse", "2–4", "Dilarang spam command, exploit bug, maupun abuse fitur bot."],
       ]},
-      { emoji: "⚖️", title: "Privasi & Kepatuhan", items: [
-        ["📩", "DM Abuse", "2–5", "Dilarang spam, promosi, atau mengganggu member melalui DM."],
-        ["🎭", "Impersonation", "6", "Dilarang menyamar sebagai Staff, Developer, maupun member lain."],
-        ["👮", "Follow Staff Instructions", "1–4", "Hormati keputusan Staff. Gunakan ticket apabila ingin menyampaikan keberatan."],
-        ["👤", "Privacy & Personal Info", "4–6", "Dilarang membagikan data pribadi milik sendiri maupun orang lain tanpa izin (nomor telepon, alamat, email, dll)."],
-        ["📢", "Misinformation", "2–5", "Dilarang menyebarkan informasi palsu, rumor, fitnah, atau hoaks yang dapat merugikan member maupun komunitas."],
+      { icon: "scale", title: "Privasi & Kepatuhan", items: [
+        ["mail", "DM Abuse", "2–5", "Dilarang spam, promosi, atau mengganggu member melalui DM."],
+        ["card", "Impersonation", "6", "Dilarang menyamar sebagai Staff, Developer, maupun member lain."],
+        ["shield", "Follow Staff Instructions", "1–4", "Hormati keputusan Staff. Gunakan ticket apabila ingin menyampaikan keberatan."],
+        ["user", "Privacy & Personal Info", "4–6", "Dilarang membagikan data pribadi milik sendiri maupun orang lain tanpa izin (nomor telepon, alamat, email, dll)."],
+        ["announce", "Misinformation", "2–5", "Dilarang menyebarkan informasi palsu, rumor, fitnah, atau hoaks yang dapat merugikan member maupun komunitas."],
       ]},
     ],
-    points: [["🟢", "1 Poin", "Warning"], ["🟡", "2 Poin", "Timeout 1 Jam"], ["🟠", "3 Poin", "Timeout 24 Jam"], ["🔴", "4 Poin", "Kick"], ["⛔", "5 Poin", "Temporary Ban"], ["🚫", "6 Poin", "Permanent Ban"]],
+    points: [["info", "1 Poin", "Warning"], ["moon", "2 Poin", "Timeout 1 Jam"], ["warning", "3 Poin", "Timeout 24 Jam"], ["close", "4 Poin", "Kick"], ["lock", "5 Poin", "Temporary Ban"], ["ban", "6 Poin", "Permanent Ban"]],
     pointsNote: "Staff dapat memberikan hukuman lebih berat apabila pelanggaran berulang, bersifat serius, atau melanggar Discord ToS.",
     notes: [
       "Staff berhak mengambil tindakan di luar peraturan tertulis apabila diperlukan demi menjaga keamanan dan kenyamanan **Savoir**.",

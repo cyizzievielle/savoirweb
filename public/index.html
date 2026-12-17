@@ -63,7 +63,7 @@
       <a href="#about" data-scramble>About</a>
       <a href="#events" data-scramble>Events</a>
       <a href="#staff" data-scramble>Staff</a>
-      <a href="#hall" data-scramble>Top</a>
+      <a href="#hall" data-scramble>Leaderboard</a>
       <a href="#rules" data-scramble>Rules</a>
       <a href="#faq" data-scramble>FAQ</a>
       <a href="#card" data-scramble>Card</a>
@@ -107,7 +107,7 @@
         <svg class="sparkle big" viewBox="0 0 24 24"><use href="#star" /></svg>
         <svg class="sparkle small" viewBox="0 0 24 24"><use href="#star" /></svg>
       </h1>
-      <p class="hero-sub reveal">Your comfort place di Discord ✦</p>
+      <p class="hero-sub reveal">Tempat ngobrol, mabar, dan ketemu teman baru di Discord.</p>
       <div class="hero-actions reveal">
         <a class="btn btn-solid btn-lg magnetic" data-invite href="#" target="_blank" rel="noopener"><span>Join Discord</span><span class="arrow">→</span></a>
         <a class="btn btn-ghost btn-lg magnetic" href="#events"><span>Lihat Event</span></a>
@@ -210,10 +210,10 @@
       <div class="section-head">
         <span class="label reveal">03 — Staff</span>
         <h2 class="reveal">Orang-orang di <em>balik layar.</em></h2>
-        <p class="lead reveal">Ada pertanyaan atau masalah? Jangan ragu buat DM salah satu dari mereka. Klik kartunya buat lihat profil Discord-nya.</p>
+        <p class="lead reveal">Kenali tim Savoir. Pilih divisi dan buka profil untuk menghubungi mereka di Discord.</p>
       </div>
-      <div class="metrics reveal" id="staffMetrics"></div>
-      <div class="tree" id="staffTree"></div>
+      <div class="staff-filters" role="group" aria-label="Filter divisi staff" id="staffMetrics"></div>
+      <div class="staff-grid" id="staffTree"></div>
     </section>
 
     <!-- HALL OF FAME -->
@@ -221,9 +221,11 @@
       <div class="section-head">
         <span class="label reveal">04 — Hall of Fame</span>
         <h2 class="reveal">Yang paling <em>bersinar.</em></h2>
-        <p class="lead reveal">Makin aktif, makin tinggi levelmu. Ini para Savoirist paling rajin bulan <span id="hallMonth"></span>, langsung dari leaderboard bot Savoir Assistant.</p>
+        <p class="lead reveal">Peringkat komunitas bulan <span id="hallMonth"></span></p>
+        <time id="hallUpdated" hidden></time>
       </div>
       <div class="hall-grid">
+        <article class="motm" id="motm" hidden></article>
         <div class="hall-board reveal">
           <div class="hall-tabs" id="hallTabs" role="tablist" aria-label="Kategori leaderboard"></div>
           <div class="podium" id="podium"></div>
@@ -274,8 +276,8 @@
             <div class="mc-swatches" id="mcSwatches"></div>
           </fieldset>
           <div class="mc-actions">
-            <button type="button" class="btn btn-solid magnetic" id="mcDownload"><span>⬇ Download PNG</span></button>
-            <button type="button" class="btn btn-ghost magnetic" id="mcShare" hidden><span>Share ke story</span></button>
+            <button type="button" class="btn btn-solid magnetic" id="mcDownload"><span><i data-icon="download"></i> Download PNG</span></button>
+            <button type="button" class="btn btn-ghost magnetic" id="mcShare" hidden><span><i data-icon="share"></i> Share ke story</span></button>
           </div>
         </form>
         <div class="mc-stage reveal" id="mcStage" style="--d:.1s">
@@ -312,11 +314,11 @@
           <span>Tampil setelah dicek staff ✦</span>
         </div>
         <div class="rv-stars" role="radiogroup" aria-label="Rating">
-          <input type="radio" name="rating" id="rs5" value="5" /><label for="rs5" title="5 bintang">★</label>
-          <input type="radio" name="rating" id="rs4" value="4" /><label for="rs4" title="4 bintang">★</label>
-          <input type="radio" name="rating" id="rs3" value="3" /><label for="rs3" title="3 bintang">★</label>
-          <input type="radio" name="rating" id="rs2" value="2" /><label for="rs2" title="2 bintang">★</label>
-          <input type="radio" name="rating" id="rs1" value="1" /><label for="rs1" title="1 bintang">★</label>
+          <input type="radio" name="rating" id="rs5" value="5" /><label for="rs5" title="5 bintang" aria-label="5 bintang"><i data-icon="star"></i></label>
+          <input type="radio" name="rating" id="rs4" value="4" /><label for="rs4" title="4 bintang" aria-label="4 bintang"><i data-icon="star"></i></label>
+          <input type="radio" name="rating" id="rs3" value="3" /><label for="rs3" title="3 bintang" aria-label="3 bintang"><i data-icon="star"></i></label>
+          <input type="radio" name="rating" id="rs2" value="2" /><label for="rs2" title="2 bintang" aria-label="2 bintang"><i data-icon="star"></i></label>
+          <input type="radio" name="rating" id="rs1" value="1" /><label for="rs1" title="1 bintang" aria-label="1 bintang"><i data-icon="star"></i></label>
         </div>
         <div class="rv-row">
           <label class="rv-field"><span>Nama</span><input name="name" maxlength="40" autocomplete="nickname" placeholder="Nama panggilan" required /></label>
@@ -388,7 +390,7 @@
   <div class="pmodal" id="pmodal" hidden>
     <div class="pm-backdrop" data-close></div>
     <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pmName">
-      <button class="pm-close" data-close aria-label="Tutup">✕</button>
+      <button class="pm-close" data-close aria-label="Tutup"><i data-icon="close"></i></button>
       <div class="pm-banner" id="pmBanner"></div>
       <div class="pm-pfp">
         <div class="pm-avatar" id="pmAvatar"></div>
@@ -413,7 +415,7 @@
   <div class="pmodal evmodal" id="evmodal" hidden>
     <div class="pm-backdrop" data-close></div>
     <div class="ev-card" role="dialog" aria-modal="true" aria-labelledby="evTitle">
-      <button class="pm-close" data-close aria-label="Tutup">✕</button>
+      <button class="pm-close" data-close aria-label="Tutup"><i data-icon="close"></i></button>
       <div class="ev-poster" id="evPoster"></div>
       <div class="ev-scroll">
         <div class="ev-chips"><span class="ev-status" id="evStatus"></span><span class="ev-type" id="evType"></span></div>
@@ -444,6 +446,7 @@
   <script src="js/data.js"></script>
   <script src="js/hall.js"></script>
   <script src="js/staff-profiles.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
