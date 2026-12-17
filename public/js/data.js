@@ -161,37 +161,50 @@ See you tonight, everyone! 🌙`,
   // lead: true  → jalur pimpinan (disusun vertikal di atas)
   // lainnya     → divisi (bercabang di bawah)
   // color       → warna role (dipakai di tree & popup profil)
-  // Per staff (opsional): id, bio: "teks about me", avatar: "url", banner: "url"
+  // Per staff: name, user, id Discord. Opsional: bio: "teks about me", avatar: "url", banner: "url"
   staffTree: [
-    { division: "Founder", lead: true, color: "#f4f1ea", members: [
+    { division: "Founder", roleId: "1575403156047925268", lead: true, color: "#f4f1ea", members: [
       { name: "Ramzy", user: "ramzyano", id: "633920703523061760" },
     ]},
-    { division: "Owner", lead: true, color: "#e8cf9f", members: [
+    { division: "Owner", roleId: "1574771888729890844", lead: true, color: "#e8cf9f", members: [
       { name: "cyizzie", user: "2cyi", id: "776022128092774410" },
-      { name: "valent", user: "valentmiester", id: "1421342124066213932" },
+      { name: "SAVOIR | VALENT", user: "valentmiester", id: "1421342124066213932" },
     ]},
-    { division: "Co-Owner", lead: true, color: "#d8b98a", members: [
+    { division: "Co-Owner", roleId: "1574771888733954169", lead: true, color: "#d8b98a", members: [
       { name: "alana", user: "lanayn", id: "1541047560981192704" },
       { name: "enjel", user: "bl00dxtrike", id: "1390462665729769482" },
     ]},
-    { division: "Administrator", color: "#ff8f7a", members: [] },
-    { division: "Developer", color: "#8fb4ff", members: [
+    { division: "Administrator", roleId: "1574807123525640313", color: "#ff8f7a", members: [
+      { name: "Eriq Van Snoow", user: "wisenotfound", id: "1078670841384022036" },
+      { name: "kei hilton", user: "userz69696969", id: "841631011145646140" },
+      { name: "naren", user: "splendevr", id: "1103747453775269910" },
+      { name: "sadqi | 666 悪魔", user: "sadqiii", id: "725221779026477078" },
+    ]},
+    { division: "Developer", roleId: "1574771888729890842", color: "#8fb4ff", members: [
       { name: "cyizzie", user: "2cyi", id: "776022128092774410" },
       { name: "Mii.", user: "mitsuko_yuki", id: "571492745676587009" },
     ]},
-    { division: "Moderator", color: "#62c6d0", members: [
-      { name: "Ell", user: "zxzan", id: "795648336396681228" },
-      { name: "gue kajun", user: "nvmjuu_", id: "1381519638680047726" },
+    { division: "Moderator", roleId: "1574771888729890839", color: "#62c6d0", members: [
+      { name: "Ell anak sd", user: "zxzan", id: "795648336396681228" },
       { name: "DariyuS", user: "danel_lucky", id: "1138827815404441740" },
+      { name: "kajuu la voire", user: "jealouvkaju", id: "1381519638680047726" },
     ]},
-    { division: "Public Relations", color: "#d6b4ff", members: [
-      { name: "eryn mirip milea", user: "yrea.xv", id: "1417874565845225603" },
+    { division: "Public Relations", roleId: "1574771888729890838", color: "#d6b4ff", members: [
       { name: "# E𖢷", user: "6twxie", id: "1398698144249675870" },
-      { name: "unknown-user", user: "csiliketolove.", id: "1465376576878149815" },
+      { name: "ejulia marin asli", user: "basicinformationmeow", id: "1379070832177057802" },
+      { name: "eryn #666 !", user: "yrea.xv", id: "1417874565845225603" },
+      { name: "lynn", user: "csiliketolove.", id: "1465376576878149815" },
+      { name: "lulu luv turu", user: "lueryliza", id: "1399290235656998922" },
       { name: "zaza.", user: "_ajajijuhr.29", id: "1487359291898724433" },
     ]},
-    { division: "Event Organizer", color: "#ffd27a", members: [] },
-    { division: "Creative Team", color: "#ff9ecb", members: [
+    { division: "Event Organizer", roleId: "1574771888729890837", color: "#ffd27a", members: [
+      { name: ".varaa", user: "rdnnig.", id: "1398950161228501002" },
+      { name: "vel.", user: "cxpyz", id: "1193851315093262376" },
+    ]},
+    { division: "Creative Team", roleId: "1574771888729890836", color: "#ff9ecb", members: [
+      { name: "OHYUL NGAKU CECEP", user: "cecepalwaysno1", id: "1445297962598142014" },
+      { name: "Seraphina", user: "majestiae", id: "1501568561452159120" },
+      { name: "Bukanmaen", user: "bukanmaen", id: "763938193418354727" },
       { name: "Warcheat Biz", user: "warcheatbiz", id: "1327690859398828154" },
     ]},
   ],

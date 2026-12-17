@@ -32,7 +32,8 @@ jobs:
           C: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           D: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
+          if [ -n "$A" ]; then echo "mongo=true" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ]; then echo "ready=true" >> "$GITHUB_OUTPUT";
           else echo "::notice::Secrets belum lengkap, update dilewati."; fi
 
       - uses: actions/checkout@v4
@@ -44,15 +45,25 @@ jobs:
           node-version: 20
 
       - name: Install mongoose
-        if: steps.check.outputs.ready == 'true'
+        id: mongoose
+        if: steps.check.outputs.ready == 'true' && steps.check.outputs.mongo == 'true'
+        continue-on-error: true
         run: npm install --no-save --no-package-lock mongoose@8.9.5
 
       - name: Ambil data dari database bot
-        if: steps.check.outputs.ready == 'true'
+        if: steps.mongoose.outcome == 'success'
+        continue-on-error: true
         env:
           MONGO_CONNECTION: ${{ secrets.MONGO_CONNECTION }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
         run: node tools/export-hall.mjs
+
+      - name: Perbarui profil Discord staff
+        if: steps.check.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          DISCORD_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: node tools/fetch-discord.mjs
 
       - name: Deploy ke Cloudflare Pages
         if: steps.check.outputs.ready == 'true'

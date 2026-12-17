@@ -215,10 +215,11 @@
   };
   const gradOf = (user) => AV_GRAD[hash(user) % AV_GRAD.length];
 
-  function memberNode(m) {
-    const g = gradOf(m.user);
+  function memberNode({ id }) {
+    const m = staffById.get(id);
+    const g = gradOf(m.id);
     return `
-      <button class="node member-node" data-user="${esc(m.user)}" data-id="${esc(m.id || "")}" aria-label="Lihat profil ${esc(m.name)}">
+      <button class="node member-node" data-id="${esc(m.id || "")}" aria-label="Lihat profil ${esc(m.name)}">
         <span class="banner" style="--bn:${g}">${m.banner ? `<img src="${esc(m.banner)}" alt="" loading="lazy" />` : ""}</span>
         <span class="pfp">
           <span class="avatar sm" style="background:${g}">
@@ -226,7 +227,7 @@
           </span>
           <img class="deco" alt="" hidden />
         </span>
-        <span class="who"><b>${esc(m.name)}</b><small>@${esc(m.user)}</small></span>
+        <span class="who"><b>${esc(m.name)}</b><small>${esc("@" + m.user)}</small></span>
         <span class="view-hint">Lihat profil →</span>
       </button>`;
   }
@@ -270,10 +271,10 @@
           fetchLanyard(id),
         ]);
         const a = normalize(proxy), b = normalize(lanyard?.discord_user);
-        const s = (window.SAVOIR_PROFILES || {})[id] || {}; // hasil tools/fetch-discord.mjs (pakai bot)
+        const s = pf(id); // hasil tools/fetch-discord.mjs (pakai bot)
         const merged = {};
         // PP & deco: Lanyard (live) dulu → proxy → file statis. Banner & warna: proxy → file statis (Lanyard nggak punya).
-        for (const k of ["globalName", "avatar", "deco"]) merged[k] = b[k] || a[k] || s[k] || null;
+        for (const k of ["avatar", "deco"]) merged[k] = b[k] || a[k] || s[k] || null;
         for (const k of ["banner", "color"]) merged[k] = a[k] || s[k] || b[k] || null;
         merged.presence = lanyard; // null kalau user belum join server Lanyard
         return merged;
@@ -284,22 +285,29 @@
   function loadImg(src) {
     return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(src); i.onerror = rej; i.src = src; });
   }
-  const staffByUser = () => {
-    const map = new Map();
-    D.staffTree.forEach((d) => d.members.forEach((m) => {
-      if (!map.has(m.user)) map.set(m.user, { ...m, roles: [] });
-      map.get(m.user).roles.push({ name: d.division, color: d.color || "#f4f1ea" });
-    }));
-    return map;
-  };
+  const staffById = new Map();
+  const localStaff = new Map(D.staffTree.flatMap(d => d.members.map(m => [m.id, m])));
+  for (const d of D.staffTree) {
+    const ids = window.SAVOIR_ROSTER?.[d.roleId] ?? d.members.map(m => m.id);
+    d.members = ids.map(id => {
+      const local = localStaff.get(id);
+      const profile = window.SAVOIR_PROFILES?.[id];
+      const user = profile?.username || local?.user;
+      return { ...local, id, user, name: profile?.globalName || local?.name || user };
+    }).filter(m => m.user);
+  }
+  D.staffTree.forEach((d) => d.members.forEach((entry) => {
+    const { id } = entry;
+    if (!staffById.has(id)) staffById.set(id, { ...entry, roles: [] });
+    staffById.get(id).roles.push({ name: d.division, color: d.color || "#f4f1ea" });
+  }));
 
   function hydrateProfiles() {
-    const manual = staffByUser();
     $$(".member-node").forEach(async (n) => {
       const id = n.dataset.id;
       if (!validId(id)) return;
       const p = await fetchProfile(id);
-      const m = manual.get(n.dataset.user) || {};
+      const m = staffById.get(id);
       const av = $(".avatar", n), bn = $(".banner", n), deco = $(".deco", n);
       if (!m.avatar && p.avatar) loadImg(p.avatar).then((s) => { av.innerHTML = `<img src="${s}" alt="" />`; }).catch(() => {});
       if (!m.banner && p.banner) loadImg(p.banner).then((s) => { bn.innerHTML = `<img src="${s}" alt="" />`; }).catch(() => {});
@@ -362,7 +370,9 @@
     }
 
     function applyProfile(m, p) {
-      const g = gradOf(m.user);
+      $("#pmName").textContent = m.name;
+      $("#pmUser").textContent = "@" + m.user;
+      const g = gradOf(m.id);
       const banner = m.banner || p.banner;
       const bn = $("#pmBanner");
       bn.style.setProperty("--bn", p.color || g);
@@ -383,7 +393,7 @@
       const custom = pr?.activities?.find((a) => a.type === 4);
       const cs = $("#pmCustom");
       // bio: dari data.js, atau dari Lanyard KV (staff ketik ".set bio ..." ke bot Lanyard)
-      const bio = m.bio || pr?.kv?.bio || "";
+      const bio = m.bio || pr?.kv?.bio || m.roles.map((r) => r.name).join(" / ") + " di Savoir.";
       $("#pmBioWrap").hidden = !bio;
       $("#pmBio").textContent = bio;
 
@@ -399,19 +409,15 @@
     }
 
     function open(user) {
-      const m = staffByUser().get(user);
+      const m = staffById.get(user);
       if (!m) return;
       openUser = user;
       lastFocus = document.activeElement;
-      $("#pmName").textContent = m.name;
-      $("#pmUser").textContent = "@" + m.user;
       $("#pmRoles").innerHTML = m.roles.map((r) => `<span class="pm-role"><i style="background:${esc(r.color)}"></i>${esc(r.name)}</span>`).join("");
-      $("#pmBioWrap").hidden = !m.bio;
-      $("#pmBio").textContent = m.bio || "";
       const link = $("#pmLink");
       if (validId(m.id)) { link.href = `https://discord.com/users/${m.id}`; link.classList.remove("disabled"); }
       else { link.removeAttribute("href"); link.classList.add("disabled"); }
-      applyProfile(m, {});
+      applyProfile(m, pf(m.id));
       modal.hidden = false;
       requestAnimationFrame(() => modal.classList.add("show"));
       document.body.style.overflow = "hidden";
@@ -435,7 +441,7 @@
     const tree = D.staffTree;
     const lead = tree.filter((d) => d.lead);
     const divs = tree.filter((d) => !d.lead);
-    const people = staffByUser();
+    const people = staffById;
     const filled = tree.filter((d) => d.members.length).length;
 
     $("#staffMetrics").innerHTML = `
@@ -466,7 +472,7 @@
       <div class="tree-lead">${lead.map(tier).join("")}</div>
       <div class="tree-branches">${divs.map(branch).join("")}</div>`;
 
-    $$(".member-node").forEach((n) => n.addEventListener("click", () => Profile.open(n.dataset.user)));
+    $$(".member-node").forEach((n) => n.addEventListener("click", () => Profile.open(n.dataset.id)));
     hydrateProfiles();
   }
 
@@ -526,7 +532,9 @@
     toast("Event tersimpan, ada pengingat 30 menit sebelum mulai ✦");
   }
   /* ---------- helper avatar & mention ---------- */
-  const pf = (id) => (window.SAVOIR_PROFILES || {})[id] || {};
+  const hallAvatars = new Map(Object.values(window.SAVOIR_HALL?.boards || {}).flat()
+    .filter((m) => m?.id && m.avatar).map((m) => [m.id, m.avatar]));
+  const pf = (id) => window.SAVOIR_PROFILES?.[id] || { avatar: hallAvatars.get(id) };
   const initials = (n) => (String(n).replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "✦");
   const avatar = (m, cls = "") => {
     const src = m.avatar || pf(m.id).avatar;
@@ -540,7 +548,7 @@
   function renderDiscord() {
     const app = $("#dcApp");
     if (!app) return;
-    const staff = [...staffByUser().values()];
+    const staff = [...staffById.values()];
     const chansOf = (f) => f.channels || [String(f.tag || "general").replace("#", "")];
     app.innerHTML = `
       <nav class="dc-rail" aria-hidden="true">
@@ -569,7 +577,7 @@
       </main>
       <aside class="dc-members">
         <h4>Staff — ${staff.length}</h4>
-        ${staff.map((m) => `<button class="dc-mem" data-user="${esc(m.user)}" style="--rc:${esc(m.roles[0].color)}">${avatar(m)}<span>${esc(m.name)}</span></button>`).join("")}
+        ${staff.map((m) => `<button class="dc-mem" data-id="${esc(m.id)}" style="--rc:${esc(m.roles[0].color)}">${avatar(m)}<span>${esc(m.name)}</span></button>`).join("")}
       </aside>`;
   }
 
@@ -627,7 +635,7 @@
       const c = e.target.closest(".dc-cat-name");
       if (c) { picked = true; show(+c.dataset.i); return; }
       const m = e.target.closest(".dc-mem");
-      if (m) Profile.open(m.dataset.user);
+      if (m) Profile.open(m.dataset.id);
     });
     app.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
     app.addEventListener("pointerleave", () => (hover = false));
@@ -1259,9 +1267,9 @@
       { icon: "🏆", label: "Leaderboard + Member of the Month", hint: "Halaman", run: go("#hall") },
       { icon: "§", label: "Rules", hint: "Halaman", run: go("#rules") },
       { icon: "?", label: "FAQ", hint: "Halaman", run: go("#faq") },
-      ...[...staffByUser().values()].map((m) => ({
+      ...[...staffById.values()].map((m) => ({
         icon: initialsOf(m.name), label: m.name, sub: "@" + m.user, hint: m.roles.map((r) => r.name).join(", "),
-        run: () => Profile.open(m.user), person: true,
+        run: () => Profile.open(m.id), person: true,
       })),
       ...[...splitEvents().upcoming, ...splitEvents().past].map((e) => ({
         icon: "◷", label: e.title, sub: `${fmt.full.format(new Date(e.t))} · ${fmt.time.format(new Date(e.t))} WIB`, hint: e.t > Date.now() ? "Event" : "Event selesai", run: () => EventModal.open(e),
@@ -1522,7 +1530,8 @@
   function initHeroFloat() {
     const hero = $(".hero");
     if (!hero || !window.SAVOIR_PROFILES) return;
-    const P = Object.values(window.SAVOIR_PROFILES).filter((p) => p.avatar);
+    const P = [...staffById.values()].map((m) => ({ avatar: pf(m.id).avatar, globalName: m.name })).filter((p) => p.avatar);
+    if (!P.length) return;
     const wrap = document.createElement("div");
     wrap.className = "hero-float"; wrap.setAttribute("aria-hidden", "true");
     const spots = [[8,22],[90,18],[4,62],[94,58],[16,86],[84,84],[26,10],[72,8]];

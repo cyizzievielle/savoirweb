@@ -14,7 +14,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TOKEN = process.env.DISCORD_TOKEN;
+const TOKEN = process.env.DISCORD_TOKEN || process.env.BOT_TOKEN;
 if (!TOKEN) {
   console.error("DISCORD_TOKEN belum di-set. Lihat cara jalanin di atas file ini.");
   process.exit(1);
@@ -23,8 +23,9 @@ if (!TOKEN) {
 // baca data.js
 const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, "public", "js", "data.js"), "utf8"), ctx);
-const staff = new Map();
-for (const d of ctx.window.SAVOIR.staffTree) for (const m of d.members) if (/^\d{15,22}$/.test(m.id || "")) staff.set(m.id, m.user);
+const tree = ctx.window.SAVOIR.staffTree;
+const guild = "1574771888327229564";
+const guildApi = `https://discord.com/api/v10/guilds/${guild}`;
 
 const outDir = path.join(root, "public", "assets", "staff");
 fs.mkdirSync(outDir, { recursive: true });
@@ -49,21 +50,65 @@ async function download(url, file) {
   return `assets/staff/${file}`;
 }
 
+const profileFile = path.join(root, "public", "js", "staff-profiles.js");
+if (fs.existsSync(profileFile)) vm.runInNewContext(fs.readFileSync(profileFile, "utf8"), ctx);
+const members = new Map();
+const roster = {};
+try {
+  const roles = new Set((await api(guildApi + "/roles")).map(r => r.id));
+  const active = tree.filter(d => roles.has(d.roleId));
+  if (!active.length) throw new Error("Role staff tidak ditemukan");
+  let after = "0";
+  while (true) {
+    const page = await api(`${guildApi}/members?limit=1000&after=${after}`);
+    for (const m of page) {
+      if (!m.user.bot && active.some(d => m.roles.includes(d.roleId))) members.set(m.user.id, m);
+    }
+    if (page.length < 1000) break;
+    after = page.at(-1).user.id;
+  }
+  if (!members.size) throw new Error("Daftar staff kosong");
+  for (const d of active) {
+    const ids = [...members.keys()].filter(id => members.get(id).roles.includes(d.roleId));
+    const order = new Map(d.members.map((m, i) => [m.id, i]));
+    roster[d.roleId] = ids.sort((a, b) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity));
+    console.log(d.division, ids.length);
+  }
+} catch (error) {
+  members.clear();
+  console.warn("Sinkronisasi role gagal, pakai daftar lokal.", error.message);
+}
+const staff = new Map();
+for (const d of tree) {
+  const ids = roster[d.roleId] ?? ctx.window.SAVOIR_ROSTER?.[d.roleId] ?? d.members.map(m => m.id);
+  roster[d.roleId] = ids;
+  for (const id of ids) staff.set(id, members.get(id)?.user.username || d.members.find(m => m.id === id)?.user || id);
+}
 const profiles = {};
 for (const [id, user] of staff) {
   try {
     const u = await api(`https://discord.com/api/v10/users/${id}`);
     const ext = (h) => (h.startsWith("a_") ? "gif" : "png");
-    const p = { globalName: u.global_name || null, avatar: null, banner: null, color: null, deco: null };
+    const m = members.get(id);
+    const p = { username: u.username, globalName: m?.nick || u.global_name || u.username, avatar: null, banner: null, color: null, deco: null };
     const base = safe(user);
-    if (u.avatar) p.avatar = await download(`${CDN}/avatars/${id}/${u.avatar}.${ext(u.avatar)}?size=256`, `${base}-avatar.${ext(u.avatar)}`);
-    if (u.banner) p.banner = await download(`${CDN}/banners/${id}/${u.banner}.${ext(u.banner)}?size=600`, `${base}-banner.${ext(u.banner)}`);
+    for (const key of ["avatar", "banner"]) {
+      const hash = m?.[key] || u[key];
+      if (!hash) continue;
+      const prefix = m?.[key] ? `guilds/${guild}/users/${id}/${key}s` : `${key}s/${id}`;
+      const url = `${CDN}/${prefix}/${hash}.${ext(hash)}?size=${key === "avatar" ? 256 : 512}`;
+      p[key] = await download(url, `${base}-${key}.${ext(hash)}`).catch(() => url);
+    }
     if (typeof u.accent_color === "number") p.color = "#" + u.accent_color.toString(16).padStart(6, "0");
-    const deco = u.avatar_decoration_data?.asset;
+    const deco = m?.avatar_decoration_data?.asset || u.avatar_decoration_data?.asset;
     if (deco) p.deco = await download(`${CDN}/avatar-decoration-presets/${deco}.png?size=240&passthrough=true`, `${base}-deco.png`);
     profiles[id] = p;
     console.log(`✓ ${user.padEnd(16)} pp:${p.avatar ? "ya" : "-"}  banner:${p.banner ? "ya" : p.color ? "warna" : "-"}  deco:${p.deco ? "ya" : "-"}`);
   } catch (e) {
+    const cached = ctx.window.SAVOIR_PROFILES?.[id];
+    const m = members.get(id);
+    if (m) profiles[id] = { ...cached, username: m.user.username, globalName: m.nick || m.user.global_name || m.user.username };
+    else if (cached) profiles[id] = cached;
     console.log(`✗ ${user.padEnd(16)} ${e.message}`);
     if (/401/.test(e.message)) process.exit(1);
   }
@@ -71,7 +116,7 @@ for (const [id, user] of staff) {
 }
 
 fs.writeFileSync(
-  path.join(root, "public", "js", "staff-profiles.js"),
-  `/* AUTO-GENERATED oleh tools/fetch-discord.mjs — ${new Date().toISOString()}\n   Jangan diedit manual; jalankan ulang script-nya. */\nwindow.SAVOIR_PROFILES = ${JSON.stringify(profiles, null, 2)};\n`
+  profileFile,
+  `/* AUTO-GENERATED oleh tools/fetch-discord.mjs — ${new Date().toISOString()} */\nwindow.SAVOIR_ROSTER = ${JSON.stringify(roster, null, 2)};\nwindow.SAVOIR_PROFILES = ${JSON.stringify(profiles, null, 2)};\n`
 );
 console.log(`\nSelesai: ${Object.keys(profiles).length}/${staff.size} staff → staff-profiles.js`);
