@@ -23,7 +23,7 @@ savoirweb/
 │   ├── export-hall.mjs      ambil leaderboard dari database bot → public/js/hall.js
 │   └── fetch-discord.mjs    ambil foto/banner/deco staff → public/assets/staff
 ├── worker/discord-proxy.js  (opsional) proxy profil Discord
-├── .github/workflows/       update leaderboard + deploy otomatis tiap 3 jam
+├── .github/workflows/       update leaderboard + deploy otomatis tiap jam
 └── wrangler.toml            konfigurasi Cloudflare Pages + KV review
 ```
 
@@ -44,4 +44,4 @@ Hampir semua isi website ada di **`public/js/data.js`**: link invite, event + po
 npx wrangler pages deploy --branch main
 ```
 
-Kalau secret GitHub sudah lengkap, setiap push ke `main` dan setiap 3 jam workflow akan ambil leaderboard terbaru lalu deploy otomatis.
+Kalau secret GitHub sudah lengkap, setiap push ke `main` dan setiap jam pada menit ke-17 workflow akan ambil leaderboard terbaru lalu deploy otomatis.

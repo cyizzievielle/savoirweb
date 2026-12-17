@@ -1,5 +1,5 @@
 # Ambil leaderboard terbaru dari database bot, lalu deploy website ke Cloudflare Pages.
-# Jalan otomatis tiap 3 jam, dan bisa dijalankan manual dari tab Actions > Update leaderboard > Run workflow.
+# Jalan otomatis setiap jam pada menit ke-17, dan bisa dijalankan manual dari tab Actions > Update leaderboard > Run workflow.
 #
 # Butuh 4 Repository secrets (Settings > Secrets and variables > Actions):
 #   MONGO_CONNECTION       connection string MongoDB bot (sama dengan di .env bot)
@@ -10,7 +10,7 @@ name: Update leaderboard
 
 on:
   schedule:
-    - cron: "0 */3 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
