@@ -12,154 +12,6 @@
 
   document.body.classList.add("loading");
 
-  /* ---------- LED dot-matrix background ---------- */
-  const Matrix = (() => {
-    const cv = $("#matrix");
-    const ctx = cv.getContext("2d");
-    const sc = document.createElement("canvas"); // 1 pixel = 1 LED
-    const sctx = sc.getContext("2d");
-    const CELL = 12; // css px per LED
-    let dpr = 1, W = 0, H = 0, cols = 0, rows = 0, cellPx = 0, pattern = null;
-    const mouse = { x: -999, y: -999, tx: -999, ty: -999, on: 0 };
-    const ripples = [];
-
-    // slow drifting light blobs (warm white + cream + steel blue + teal like the logo)
-    const blobs = [
-      { c: [255, 246, 230], r: 0.42, a: 0.42, fx: 0.07, fy: 0.05, px: 0.82, py: 0.18, ax: 0.18, ay: 0.12 },
-      { c: [230, 205, 170], r: 0.38, a: 0.36, fx: 0.05, fy: 0.08, px: 0.08, py: 0.68, ax: 0.12, ay: 0.16 },
-      { c: [125, 145, 190], r: 0.36, a: 0.18, fx: 0.04, fy: 0.03, px: 0.45, py: 0.15, ax: 0.25, ay: 0.1 },
-      { c: [80, 175, 190], r: 0.22, a: 0.28, fx: 0.09, fy: 0.06, px: 0.95, py: 0.5, ax: 0.06, ay: 0.2 },
-      { c: [200, 185, 165], r: 0.3, a: 0.22, fx: 0.06, fy: 0.07, px: 0.3, py: 0.95, ax: 0.2, ay: 0.08 },
-    ];
-
-    // palet per tema: gelap = titik nyala lembut, terang = titik tinta samar di atas krem
-    const THEMES = {
-      dark: { base: "rgb(14,15,18)", op: "lighter", mouse: [255, 250, 240, 0.22], ripple: "255,248,235", rippleA: 0.4,
-        blobs: [[255, 246, 230, 0.42], [230, 205, 170, 0.36], [125, 145, 190, 0.18], [80, 175, 190, 0.28], [200, 185, 165, 0.22]] },
-      light: { base: "rgb(226,220,208)", op: "source-over", mouse: [70, 60, 45, 0.12], ripple: "70,60,45", rippleA: 0.28,
-        blobs: [[120, 96, 62, 0.2], [150, 120, 80, 0.18], [80, 100, 140, 0.14], [40, 120, 130, 0.14], [130, 115, 95, 0.12]] },
-    };
-    let theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = innerWidth; H = innerHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      cellPx = Math.max(4, Math.round(CELL * dpr));
-      cols = Math.ceil(cv.width / cellPx); rows = Math.ceil(cv.height / cellPx);
-      sc.width = cols; sc.height = rows;
-
-      const tile = document.createElement("canvas");
-      tile.width = tile.height = cellPx;
-      const t = tile.getContext("2d");
-      const s = cellPx * 0.5, o = (cellPx - s) / 2, rr = s * 0.28;
-      t.fillStyle = "#fff";
-      t.beginPath();
-      t.roundRect ? t.roundRect(o, o, s, s, rr) : t.rect(o, o, s, s);
-      t.fill();
-      pattern = ctx.createPattern(tile, "repeat");
-      if (reduced) draw(8);
-    }
-
-    function glow(x, y, r, c, a) {
-      const g = sctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`);
-      g.addColorStop(0.45, `rgba(${c[0]},${c[1]},${c[2]},${a * 0.45})`);
-      g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-      sctx.fillStyle = g;
-      sctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-
-    function draw(t) {
-      const span = Math.max(cols, rows);
-      const scrollShift = Math.sin((scrollY / H) * 0.6) * rows * 0.18;
-      sctx.globalCompositeOperation = "source-over";
-      const P = THEMES[theme];
-      sctx.fillStyle = P.base;
-      sctx.fillRect(0, 0, cols, rows);
-      sctx.globalCompositeOperation = P.op;
-
-      for (const [i, b] of blobs.entries()) {
-        const [cr, cg, cb, ca] = P.blobs[i];
-        const x = (b.px + Math.sin(t * b.fx) * b.ax) * cols;
-        const y = (b.py + Math.cos(t * b.fy) * b.ay) * rows - scrollShift;
-        const breathe = 1 + Math.sin(t * b.fx * 3) * 0.12;
-        glow(x, y, b.r * span * breathe, [cr, cg, cb], ca);
-      }
-
-      // cursor light
-      mouse.x += (mouse.tx - mouse.x) * 0.12;
-      mouse.y += (mouse.ty - mouse.y) * 0.12;
-      if (mouse.on > 0.01) glow(mouse.x / CELL, mouse.y / CELL, 11, P.mouse, P.mouse[3] * mouse.on);
-
-      // click ripples
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const r = ripples[i];
-        r.rad += 0.9; r.life -= 0.012;
-        if (r.life <= 0) { ripples.splice(i, 1); continue; }
-        const R = r.rad + 3;
-        const g = sctx.createRadialGradient(r.x, r.y, 0, r.x, r.y, R);
-        const inner = Math.max(0, (r.rad - 2.5) / R);
-        g.addColorStop(0, "rgba(255,255,255,0)");
-        g.addColorStop(inner, "rgba(255,255,255,0)");
-        g.addColorStop(r.rad / R, `rgba(${P.ripple},${r.life * P.rippleA})`);
-        g.addColorStop(1, "rgba(255,255,255,0)");
-        sctx.fillStyle = g;
-        sctx.fillRect(r.x - R, r.y - R, R * 2, R * 2);
-      }
-
-      // upscale (each small pixel -> one LED cell) then punch dots
-      ctx.globalCompositeOperation = "source-over";
-      ctx.imageSmoothingEnabled = true; // halus, tanpa kedip per kotak
-      ctx.drawImage(sc, 0, 0, cols * cellPx, rows * cellPx);
-      ctx.globalCompositeOperation = "destination-in";
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, cv.width, cv.height);
-    }
-
-    let enabled = true, running = false, inView = true;
-    function loop(ms) {
-      if (!enabled || !inView) { running = false; return; }
-      draw(ms / 1000);
-      requestAnimationFrame(loop);
-    }
-    function start() { if (!running && enabled && inView && !reduced) { running = true; requestAnimationFrame(loop); } }
-
-    // Stop rendering the matrix once the hero has scrolled away.
-    function dimOnScroll() {
-      const fade = Math.max(0, 1 - scrollY / Math.max(H, 1));
-      inView = fade > 0;
-      cv.style.opacity = enabled ? String(.22 * fade) : "0";
-      if (inView) start();
-    }
-
-    function setEnabled(on) {
-      enabled = on;
-      document.body.classList.toggle("calm", !on);
-      try { localStorage.setItem("savoir-bg", on ? "on" : "off"); } catch (_) {}
-      dimOnScroll();
-    }
-
-    function init() {
-      resize();
-      addEventListener("resize", () => { resize(); dimOnScroll(); });
-      addEventListener("scroll", dimOnScroll, { passive: true });
-      let saved = null;
-      try { saved = localStorage.getItem("savoir-bg"); } catch (_) {}
-      if (saved === "off") { enabled = false; document.body.classList.add("calm"); }
-      dimOnScroll();
-      addEventListener("pointermove", (e) => { mouse.tx = e.clientX; mouse.ty = e.clientY; if (mouse.x < -900) { mouse.x = e.clientX; mouse.y = e.clientY; } mouse.on = 1; }, { passive: true });
-      document.addEventListener("pointerleave", () => (mouse.on = 0));
-      addEventListener("pointerdown", (e) => {
-        if (e.target.closest("a, button")) return;
-        ripples.push({ x: e.clientX / CELL, y: e.clientY / CELL, rad: 0, life: 1 });
-      });
-      start();
-    }
-    function setTheme(t) { theme = t; if (!running) draw(performance.now() / 1000); }
-    return { init, setEnabled, isEnabled: () => enabled, setTheme };
-  })();
-
   /* ---------- render content ---------- */
   function renderAll() {
     // invite links
@@ -772,7 +624,7 @@
     requestAnimationFrame(moveInk);
   }
 
-  /* ---------- Hall of Fame: Member of the Month + podium + leaderboard ---------- */
+  /* ---------- Hall of Fame: podium + leaderboard ---------- */
   const lvlTone = (lv) => {
     const t = String(lv || "").toLowerCase();
     return /ascend|legend|icon|elite|prestige/.test(t) ? "ascend" : t.includes("newcomer") ? "new" : "mid";
@@ -829,20 +681,6 @@
       }).format(new Date(H.updated));
       updated.textContent = `Diperbarui ${stamp} WIB`;
     }
-    const featured = $("#motm"), m = H.motm;
-    if (m?.name) {
-      featured.hidden = false;
-      featured.innerHTML = `
-        <div class="motm-glow"></div>
-        <div class="motm-badge">${STAR} Member of the Month</div>
-        <p class="motm-month">${m.provisional ? "Kandidat · " : ""}${esc(m.month || H.month)}</p>
-        ${memAvatar(m, "motm-av")}
-        <h3>${esc(m.name)}</h3>
-        ${m.user ? `<p class="motm-user">@${esc(m.user)}</p>` : ""}
-        <div class="motm-stats">${(m.stats || []).map(([label, value]) =>
-          `<div><b>${esc(String(value))}</b><span>${esc(label)}</span></div>`).join("")}</div>`;
-    }
-
 
     renderBoard(H, hallCat(H));
     const tabs = $("#hallTabs"), cats = Object.keys(HALL_CATS).filter((k) => H.boards?.[k]?.length);
@@ -1275,7 +1113,7 @@
       { icon: "info", label: "About", hint: "Halaman", run: go("#about") },
       { icon: "calendar", label: "Events", hint: "Halaman", run: go("#events") },
       { icon: "team", label: "Staff", hint: "Halaman", run: go("#staff") },
-      { icon: "trophy", label: "Leaderboard + Member of the Month", hint: "Halaman", run: go("#hall") },
+      { icon: "trophy", label: "Leaderboard", hint: "Halaman", run: go("#hall") },
       { icon: "rules", label: "Rules", hint: "Halaman", run: go("#rules") },
       { icon: "help", label: "FAQ", hint: "Halaman", run: go("#faq") },
       ...[...staffById.values()].map((m) => ({
@@ -1421,7 +1259,6 @@
   function applyTheme(t, save) {
     document.documentElement.dataset.theme = t;
     $('meta[name="theme-color"]').setAttribute("content", t === "light" ? "#f1ede5" : "#0d0e11");
-    Matrix.setTheme(t);
     const b = $("#themeToggle");
     b.title = t === "light" ? "Ganti ke tema gelap" : "Ganti ke tema terang";
     if (save) try { localStorage.setItem("savoir-theme", t); } catch (_) {}
@@ -1443,15 +1280,18 @@
 
   function initBgToggle() {
     const b = $("#bgToggle");
-    const sync = () => {
-      const on = Matrix.isEnabled();
+    let on = true;
+    try { on = localStorage.getItem("savoir-bg") !== "off"; } catch (_) {}
+    function sync() {
+      document.body.classList.toggle("calm", !on);
       b.setAttribute("aria-pressed", String(on));
       b.title = on ? "Matikan efek background" : "Nyalain efek background";
-    };
+    }
     b.addEventListener("click", () => {
-      Matrix.setEnabled(!Matrix.isEnabled());
+      on = !on;
       sync();
-      toast(Matrix.isEnabled() ? "Efek background nyala ✦" : "Mode tenang: efek background dimatiin");
+      try { localStorage.setItem("savoir-bg", on ? "on" : "off"); } catch (_) {}
+      toast(on ? "Efek background nyala" : "Mode tenang aktif");
     });
     sync();
   }
@@ -1536,36 +1376,8 @@
     });
   }
 
-  /* ---------- hero ---------- */
-  /* ---------- hero: avatar komunitas ---------- */
-  function initHeroFloat() {
-    const hero = $(".hero");
-    if (!hero || !window.SAVOIR_PROFILES) return;
-    const photos = [...staffById.keys()].map(id => pf(id).avatar).filter(Boolean);
-    if (!photos.length) return;
-    const wrap = document.createElement("div");
-    wrap.className = "hero-float"; wrap.setAttribute("aria-hidden", "true");
-    const spots = [[11,39],[89,61],[25,82],[65,13],[15,70],[85,30]];
-    wrap.innerHTML = '<div class="orbit"></div>';
-    photos.slice(0, spots.length).forEach((src, i) => {
-      const el = document.createElement("span");
-      el.className = "hf-av";
-      el.style.cssText = `left:${spots[i][0]}%;top:${spots[i][1]}%;--d:${(i * 0.7).toFixed(1)}s;--s:${(0.75 + (i % 3) * 0.2).toFixed(2)}`;
-      el.innerHTML = `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.parentNode.remove()">`;
-      wrap.appendChild(el);
-    });
-    hero.prepend(wrap);
-  }
-
-  /* ---------- hero pro + footer ---------- */
+  /* ---------- hero + footer ---------- */
   function initHeroPro() {
-    const hero = $(".hero");
-    // aurora ngikutin kursor
-    if (!reduced && finePointer) hero.addEventListener("pointermove", (e) => {
-      const r = hero.getBoundingClientRect();
-      hero.style.setProperty("--ax", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
-      hero.style.setProperty("--ay", ((e.clientY - r.top) / r.height * 100).toFixed(1) + "%");
-    }, { passive: true });
     // tumpukan avatar staff
     const P = window.SAVOIR_PROFILES || {};
     const pics = Object.values(P).map((p) => p.avatar).filter(Boolean).slice(0, 5);
@@ -1873,11 +1685,9 @@
   }
 
   /* ---------- boot ---------- */
-  Matrix.init();
   renderAll();
   splitWords();
   initHero();
-  initHeroFloat();
   initHeroPro();
   initRail();
   initDiscord();
