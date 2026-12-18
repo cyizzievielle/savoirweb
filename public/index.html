@@ -209,11 +209,10 @@
     <section class="section" id="staff">
       <div class="section-head">
         <span class="label reveal">03 — Staff</span>
-        <h2 class="reveal">Orang-orang di <em>balik layar.</em></h2>
-        <p class="lead reveal">Kenali tim Savoir. Pilih divisi dan buka profil untuk menghubungi mereka di Discord.</p>
+        <h2 class="reveal">The heart of <em>Savoir.</em></h2>
+        <p class="lead reveal">Kenali orang-orang yang bikin Savoir terasa seperti rumah.</p>
       </div>
-      <div class="staff-filters" role="group" aria-label="Filter divisi staff" id="staffMetrics"></div>
-      <div class="staff-grid" id="staffTree"></div>
+      <div class="staff-tree" id="staffTree"></div>
     </section>
 
     <!-- HALL OF FAME -->
@@ -387,10 +386,10 @@
   <div class="toast" id="toast" role="status"></div>
 
   <!-- Discord-style profile popup -->
-  <div class="pmodal" id="pmodal" hidden>
+  <div class="pmodal" id="pmodal" lang="en" hidden>
     <div class="pm-backdrop" data-close></div>
     <div class="pm-card" role="dialog" aria-modal="true" aria-labelledby="pmName">
-      <button class="pm-close" data-close aria-label="Tutup"><i data-icon="close"></i></button>
+      <button class="pm-close" data-close aria-label="Close profile"><i data-icon="close"></i></button>
       <div class="pm-banner" id="pmBanner"></div>
       <div class="pm-pfp">
         <div class="pm-avatar" id="pmAvatar"></div>
@@ -402,11 +401,11 @@
         <h3 id="pmName"></h3>
         <p class="pm-user" id="pmUser"></p>
         <div class="pm-box">
-          <div class="pm-section" id="pmBioWrap" hidden><h4>Tentang</h4><p id="pmBio"></p></div>
-          <div class="pm-section"><h4>Peran di Savoir</h4><div class="pm-roles" id="pmRoles"></div></div>
+          <div class="pm-section" id="pmBioWrap" hidden><h4>About Me</h4><p id="pmBio"></p></div>
+          <div class="pm-section"><h4>Roles at Savoir</h4><div class="pm-roles" id="pmRoles"></div></div>
           <div class="pm-section" id="pmActWrap" hidden><h4 id="pmActTitle"></h4><div id="pmAct"></div></div>
         </div>
-        <a class="btn btn-solid pm-btn" id="pmLink" target="_blank" rel="noopener">Lihat profil di Discord</a>
+        <a class="btn btn-solid pm-btn" id="pmLink" target="_blank" rel="noopener">View Discord Profile</a>
       </div>
     </div>
   </div>

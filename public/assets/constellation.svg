@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 840" fill="none">
+  <defs>
+    <path id="star" d="M0-14Q1-1 11 0 1 1 0 14-1 1-11 0-1-1 0-14" fill="#c3afff"/>
+    <radialGradient id="halo">
+      <stop stop-color="#b392ff" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#ac89fc" stop-opacity="0"/>
+    </radialGradient>
+    <g id="nova"><circle r="38" fill="url(#halo)"/><use href="#star"/></g>
+    <g id="dust" fill="#b3a0ed">
+      <circle cx="34" cy="89" r="1"/><circle cx="140" cy="72" r="1.7"/>
+      <circle cx="184" cy="273" r="1"/><circle cx="250" cy="123" r="1"/>
+      <circle cx="67" cy="365" r="2"/><circle cx="308" cy="326" r="1.2"/>
+      <circle cx="416" cy="92" r="1"/><circle cx="450" cy="280" r="1.6"/>
+      <circle cx="464" cy="356" r=".9"/><circle cx="344" cy="196" r="1"/>
+      <circle cx="100" cy="189" r=".9"/><circle cx="246" cy="416" r="1.5"/>
+    </g>
+  </defs>
+  <g stroke="#af98f4">
+    <path opacity=".34" d="M-10 345 114 266 212 304 312 154 476 115M114 266 78 142M1460 165 1340 246 1212 183 1120 336 1228 430 1340 246M1120 336 1016 376"/>
+    <g opacity=".16" transform="rotate(-9 720 406)">
+      <ellipse cx="720" cy="406" rx="817" ry="285"/>
+      <ellipse cx="720" cy="406" rx="838" ry="304" stroke-dasharray="2 10"/>
+    </g>
+    <path d="M-10 452Q720 880 1450 340" opacity=".12"/>
+  </g>
+  <g opacity=".65">
+    <use href="#dust"/><use href="#dust" x="485" y="-58"/><use href="#dust" x="969" y="48"/>
+    <use href="#dust" x="96" y="382"/><use href="#dust" x="902" y="375"/>
+  </g>
+  <use href="#nova" x="114" y="266"/><use href="#nova" x="312" y="154"/>
+  <use href="#nova" x="1212" y="183"/><use href="#nova" x="1120" y="336"/>
+  <use href="#star" transform="translate(1340 246) scale(.58)"/>
+  <use href="#star" transform="translate(212 304) scale(.5)"/>
+  <use href="#star" transform="translate(386 503) scale(.63)"/>
+  <g fill="#bda4ff">
+    <circle cx="78" cy="142" r="3"/><circle cx="476" cy="115" r="3"/>
+    <circle cx="1016" cy="376" r="3"/><circle cx="1228" cy="430" r="3"/>
+  </g>
+</svg>

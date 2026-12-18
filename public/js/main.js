@@ -117,18 +117,20 @@
       ctx.fillRect(0, 0, cv.width, cv.height);
     }
 
-    let enabled = true, running = false;
+    let enabled = true, running = false, inView = true;
     function loop(ms) {
-      if (!enabled) { running = false; return; }
+      if (!enabled || !inView) { running = false; return; }
       draw(ms / 1000);
       requestAnimationFrame(loop);
     }
-    function start() { if (!running && enabled && !reduced) { running = true; requestAnimationFrame(loop); } }
+    function start() { if (!running && enabled && inView && !reduced) { running = true; requestAnimationFrame(loop); } }
 
-    // makin ke bawah (area konten), background makin redup biar teks enak dibaca
+    // Stop rendering the matrix once the hero has scrolled away.
     function dimOnScroll() {
-      const k = Math.min(1, scrollY / (H * 0.8));
-      cv.style.opacity = enabled ? String(.22 - k * .15) : "0";
+      const fade = Math.max(0, 1 - scrollY / Math.max(H, 1));
+      inView = fade > 0;
+      cv.style.opacity = enabled ? String(.22 * fade) : "0";
+      if (inView) start();
     }
 
     function setEnabled(on) {
@@ -136,12 +138,11 @@
       document.body.classList.toggle("calm", !on);
       try { localStorage.setItem("savoir-bg", on ? "on" : "off"); } catch (_) {}
       dimOnScroll();
-      if (on) start();
     }
 
     function init() {
       resize();
-      addEventListener("resize", resize);
+      addEventListener("resize", () => { resize(); dimOnScroll(); });
       addEventListener("scroll", dimOnScroll, { passive: true });
       let saved = null;
       try { saved = localStorage.getItem("savoir-bg"); } catch (_) {}
@@ -217,7 +218,7 @@
   };
   const gradOf = (user) => AV_GRAD[hash(user) % AV_GRAD.length];
 
-  function memberNode({ id }) {
+  function memberNode({ id }, role) {
     const m = staffById.get(id);
     const g = gradOf(m.id);
     return `
@@ -230,7 +231,7 @@
           <img class="deco" alt="" hidden />
         </span>
         <span class="who"><b>${esc(m.name)}</b><small>${esc("@" + m.user)}</small></span>
-        <span class="staff-role">${m.roles.map(r=>esc(r.name)).join(" / ")}</span>
+        ${role ? `<span class="staff-role">${icon("crown")} ${esc(role)}</span>` : ""}
       </button>`;
   }
 
@@ -322,9 +323,9 @@
   const Profile = (() => {
     const modal = $("#pmodal");
     let timer = null, lastFocus = null, openUser = null;
-    const STATUS = { online: "Online", idle: "Idle", dnd: "Jangan diganggu", offline: "Offline" };
+    const STATUS = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", offline: "Offline" };
     const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-    const elapsed = (start) => { const s = Math.floor((Date.now() - start) / 1000); const h = Math.floor(s / 3600); return `${h ? h + ":" : ""}${String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")} berlalu`; };
+    const elapsed = (start) => { const s = Math.floor((Date.now() - start) / 1000); const h = Math.floor(s / 3600); return `${h ? h + ":" : ""}${String(Math.floor((s % 3600) / 60)).padStart(h ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")} elapsed`; };
     const assetUrl = (appId, key) => {
       if (!key) return null;
       if (key.startsWith("mp:")) return `https://media.discordapp.net/${key.slice(3)}`;
@@ -338,11 +339,11 @@
       if (!pr) { wrap.hidden = true; return; }
       if (pr.listening_to_spotify && pr.spotify) {
         const s = pr.spotify;
-        title.textContent = "Lagi dengerin Spotify";
+        title.textContent = "Listening to Spotify";
         box.innerHTML = `
           <div class="act">
             <img class="act-art" src="${esc(s.album_art_url)}" alt="" onerror="this.style.visibility='hidden'" />
-            <div class="act-info"><b>${esc(s.song)}</b><span>oleh ${esc(s.artist)}</span><span>di ${esc(s.album)}</span></div>
+            <div class="act-info"><b>${esc(s.song)}</b><span>by ${esc(s.artist)}</span><span>on ${esc(s.album)}</span></div>
           </div>
           <div class="sp-bar"><i id="spFill"></i></div>
           <div class="sp-time"><span id="spNow">0:00</span><span>${mmss(s.timestamps.end - s.timestamps.start)}</span></div>`;
@@ -357,7 +358,7 @@
       }
       const game = (pr.activities || []).find((a) => a.type === 0 || a.type === 1 || a.type === 3);
       if (!game) { wrap.hidden = true; return; }
-      title.textContent = game.type === 1 ? "Lagi streaming" : game.type === 3 ? "Lagi nonton" : "Lagi main";
+      title.textContent = game.type === 1 ? "Streaming" : game.type === 3 ? "Watching" : "Playing";
       const art = assetUrl(game.application_id, game.assets?.large_image);
       box.innerHTML = `
         <div class="act">
@@ -395,7 +396,7 @@
       const custom = pr?.activities?.find((a) => a.type === 4);
       const cs = $("#pmCustom");
       // bio: dari data.js, atau dari Lanyard KV (staff ketik ".set bio ..." ke bot Lanyard)
-      const bio = m.bio || pr?.kv?.bio || m.roles.map((r) => r.name).join(" / ") + " di Savoir.";
+      const bio = m.bio || pr?.kv?.bio || m.roles.map((r) => r.name).join(" / ") + " at Savoir.";
       $("#pmBioWrap").hidden = !bio;
       $("#pmBio").textContent = bio;
 
@@ -440,27 +441,25 @@
   })();
 
   function renderStaffTree() {
-    const tree = D.staffTree;
-    const filters = $("#staffMetrics"), grid = $("#staffTree");
-    const groups = [
-      { division: "Semua", members: [...staffById.values()] },
-      { division: "Pimpinan", members: tree.filter(d => d.lead).flatMap(d => d.members) },
-      ...tree.filter(d => !d.lead)
-    ].filter(d => d.members.length);
-    grid.innerHTML = [...staffById.values()].map(memberNode).join("");
-    const cards = $$(".member-node", grid);
-    cards.forEach(card => card.addEventListener("click", () => Profile.open(card.dataset.id)));
-    groups.forEach((group, index) => {
-      const ids = new Set(group.members.map(m => m.id));
-      const button = document.createElement("button");
-      button.setAttribute("aria-controls", "staffTree");
-      button.setAttribute("aria-pressed", String(index === 0));
-      button.innerHTML = `${esc(group.division)} <span>${ids.size}</span>`;
-      button.addEventListener("click", () => {
-        for (const b of filters.children) b.setAttribute("aria-pressed", String(b === button));
-        cards.forEach(card => { card.hidden = !ids.has(card.dataset.id); });
-      });
-      filters.append(button);
+    const tree = $("#staffTree");
+    const leads = D.staffTree.filter(d => d.lead && d.members.length);
+    const teams = D.staffTree.filter(d => !d.lead);
+    const tier = d => `
+      <div class="staff-tier" role="group" aria-label="${esc(d.division)}" style="--role:${esc(d.color)}">
+        ${d.members.map(m => `<div class="staff-fork">${memberNode(m, d.division)}</div>`).join("")}
+      </div>`;
+    const branch = d => `
+      <div class="staff-branch" style="--role:${esc(d.color)}">
+        <h3>${esc(d.division)} <small>${d.members.length}</small></h3>
+        <div class="staff-members">
+          ${d.members.map(m => memberNode(m)).join("") || '<span class="vacant">Belum ada staf</span>'}
+        </div>
+      </div>`;
+    tree.innerHTML = `
+      ${leads.map(tier).join("")}
+      <div class="staff-branches">${teams.map(branch).join("")}</div>`;
+    $$(".member-node", tree).forEach(card => {
+      card.addEventListener("click", () => Profile.open(card.dataset.id));
     });
     hydrateProfiles();
   }
