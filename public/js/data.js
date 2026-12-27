@@ -56,6 +56,60 @@ window.SAVOIR = {
   // type: "community" | "sharing" | "game" | "music" | "talk" | "art" | "movie"
   events: [
     {
+      title: "Savoir Movie Night: Home Alone 2",
+      subtitle: "Christmas Edition · Lost in New York",
+      type: "movie",
+      date: "2026-12-27T20:00:00+07:00",
+      place: "Savoir Stage",
+      tags: ["@Savoirist"],
+      social: "TikTok @ofcsavoir",
+      poster: "assets/events/home-alone-2.jpg",
+      desc: "Nobar Home Alone 2: Lost in New York bareng warga Savoir di Stage. Grab your snacks, chill, and enjoy the night!",
+      info: [
+        ["Movie", "Home Alone 2: Lost in New York"],
+        ["Edition", "Christmas Edition"],
+      ],
+      cta: { label: "Join Savoir Stage", url: "https://discord.gg/tpygJeFr6?event=1586664143832875119" },
+      body: `Your movie, your people, your night.
+
+It's movie night! Waktunya take a break dari kesibukan kalian dan spend some time bareng warga Savoir. Kita bakal nonton bareng Home Alone 2: Lost in New York, chill, ngobrol, dan tentunya bikin malam ini lebih seru.
+
+Grab your snacks, get comfortable, and don't miss the moment. No pressure, just good movies and good company.
+
+Less scrolling, more watching. See you at the movie night!`,
+    },
+    {
+      title: "SAVOIXMAS — A Christmas Special",
+      subtitle: "Celebrating The Spirit Of Togetherness",
+      type: "community",
+      date: "2026-12-26T20:00:00+07:00",
+      place: "SAVOIR STAGE",
+      host: "Ramzy & Naren",
+      tags: ["@Savoirist"],
+      social: "TikTok @ofcsavoir",
+      poster: "assets/events/savoixmas-2026.jpg",
+      desc: "Christmas gathering bareng keluarga besar Savoir! Main games seru, rebut exclusive Christmas Event Role, dan unwind di Christmas Confession Reading.",
+      info: [
+        ["Host", "Ramzy & Naren"],
+        ["Games", "Animate Avatar, Christmas Song Guessing, Reverse Code, Missing Letter, Morse Code, Trivia Quiz, Sector 9z"],
+        ["Special Session", "Christmas Confession Reading"],
+        ["Hadiah", "Exclusive Christmas Event Role & hadiah menarik"],
+      ],
+      cta: { label: "Join SAVOIR STAGE", url: "https://discord.com/channels/1574771888327229564/1576559305333936301" },
+      body: `Where Christmas magic, joyful games, and unforgettable memories come together.
+
+Sudah siap merayakan Natal bareng keluarga besar Savoir? Save the date! Karena kita bakal ngumpul bareng di SAVOIR STAGE buat playing games, having fun, dan menciptakan momen hangat di tengah perayaan Natal tahun ini!
+
+Ini bukan sekadar Christmas gathering biasa — kita bakal seru-seruan bareng, menguji kekompakan, dan memperebutkan berbagai hadiah menarik dengan exclusive Christmas Event Role khusus perayaan kali ini.
+
+What to expect on stage?
+• Animate Avatar, Christmas Song Guessing, Reverse Code, dan berbagai games seru lainnya!
+• Missing Letter, Morse Code, Trivia Quiz, hingga Sector 9z.
+• Unwind lewat sesi Christmas Confession Reading setelah seluruh games selesai — siapa tahu ada pesan Natal menarik yang dibacakan!
+
+See you there, Savoirist!`,
+    },
+    {
       title: "By One All Mage",
       subtitle: "Lunox vs All Mage · Mobile Legends",
       type: "game",
