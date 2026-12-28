@@ -1,4 +1,4 @@
-/* Savoir Creative 3D: Architectural Glass Sculpture + Subtle Depth */
+/* Savoir Creative 3D: Lit Architectural Sculpture + Depth Rings + Particles */
 (() => {
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReduced || !window.THREE) return;
@@ -16,47 +16,80 @@
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
   camera.position.z = 12;
 
-  // Studio Lighting (Warm Champagne + Cool Rim)
-  const ambient = new THREE.AmbientLight(0xffffff, 0.35);
-  scene.add(ambient);
+  // Strong Studio Lighting + Mouse PointLight
+  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
 
-  const keyLight = new THREE.DirectionalLight(0xead7b7, 1.8);
-  keyLight.position.set(6, 8, 6);
+  const keyLight = new THREE.DirectionalLight(0xead7b7, 3.2);
+  keyLight.position.set(5, 7, 6);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x9bb4ff, 0.9);
-  rimLight.position.set(-6, -4, -4);
+  const rimLight = new THREE.DirectionalLight(0xa78bfa, 2.4);
+  rimLight.position.set(-6, -4, 3);
   scene.add(rimLight);
 
-  // Centerpiece Architectural 3D TorusKnot Sculpture
-  const sculptureGeo = new THREE.TorusKnotGeometry(2.1, 0.58, 180, 32, 2, 3);
+  const mouseLight = new THREE.PointLight(0xead7b7, 4.0, 20);
+  mouseLight.position.set(0, 0, 5);
+  scene.add(mouseLight);
+
+  // Centerpiece 3D Sculpture (Metallic + Subtle Wireframe Overlay)
+  const sculptureGeo = new THREE.TorusKnotGeometry(2.2, 0.6, 180, 32, 2, 3);
   const sculptureMat = new THREE.MeshStandardMaterial({
-    color: 0x161820,
-    metalness: 0.85,
-    roughness: 0.22,
+    color: 0x262936,
+    emissive: 0x12101c,
+    metalness: 0.78,
+    roughness: 0.25,
   });
   const sculpture = new THREE.Mesh(sculptureGeo, sculptureMat);
-  sculpture.position.set(0, 0.2, -2);
+  sculpture.position.set(0, 0.2, -1.5);
   scene.add(sculpture);
 
-  // Subtle Fine-Grain Dust Particles (Monochrome)
-  const dustCount = 220;
+  const wireMat = new THREE.MeshBasicMaterial({
+    color: 0xead7b7,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.08,
+  });
+  const sculptureWire = new THREE.Mesh(sculptureGeo, wireMat);
+  sculpture.add(sculptureWire);
+
+  // Subtle Orbital Rings
+  const rings = [];
+  for (let i = 0; i < 3; i++) {
+    const rGeo = new THREE.TorusGeometry(4.5 + i * 1.8, 0.015, 8, 100);
+    const rMat = new THREE.MeshBasicMaterial({
+      color: i === 1 ? 0xead7b7 : 0xa78bfa,
+      transparent: true,
+      opacity: 0.16 - i * 0.03,
+    });
+    const ring = new THREE.Mesh(rGeo, rMat);
+    ring.rotation.x = Math.PI / 2.6 + i * 0.35;
+    ring.rotation.y = i * 0.5;
+    ring.position.z = -3;
+    scene.add(ring);
+    rings.push(ring);
+  }
+
+  // Starfield / Dust Particles
+  const dustCount = 420;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 30;
-    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 24;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 24 - 4;
+    dustPos[i * 3] = (Math.random() - 0.5) * 34;
+    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 26;
+    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 26 - 3;
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({ color: 0xead7b7, size: 0.06, transparent: true, opacity: 0.45 });
+  const dustMat = new THREE.PointsMaterial({ color: 0xead7b7, size: 0.11, transparent: true, opacity: 0.65 });
   const dust = new THREE.Points(dustGeo, dustMat);
   scene.add(dust);
 
   let targetX = 0, targetY = 0;
   window.addEventListener("pointermove", (e) => {
-    targetX = ((e.clientX / window.innerWidth) * 2 - 1) * 0.45;
-    targetY = (-(e.clientY / window.innerHeight) * 2 + 1) * 0.35;
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+    targetX = nx * 0.6;
+    targetY = ny * 0.45;
+    mouseLight.position.set(nx * 7, ny * 5, 5);
   }, { passive: true });
 
   window.addEventListener("resize", () => {
@@ -72,16 +105,21 @@
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const scrollNorm = window.scrollY / maxScroll;
 
-    sculpture.rotation.x = t * 0.14 + scrollNorm * 2.2;
-    sculpture.rotation.y = t * 0.18 + targetX * 0.8;
-    sculpture.position.y = 0.2 - scrollNorm * 2.5;
-    sculpture.position.z = -2 - scrollNorm * 6;
+    sculpture.rotation.x = t * 0.14 + scrollNorm * 2.4;
+    sculpture.rotation.y = t * 0.18 + targetX * 0.9;
+    sculpture.position.y = 0.2 - scrollNorm * 2.2;
+    sculpture.position.z = -1.5 - scrollNorm * 5;
+
+    rings.forEach((r, idx) => {
+      r.rotation.z = t * (0.06 + idx * 0.02) * (idx % 2 === 0 ? 1 : -1);
+      r.position.y = -scrollNorm * (1.5 + idx * 0.5);
+    });
 
     camera.position.x += (targetX - camera.position.x) * 0.04;
     camera.position.y += (targetY - camera.position.y) * 0.04;
     camera.lookAt(0, 0, -2);
 
-    dust.rotation.y = t * 0.015;
+    dust.rotation.y = t * 0.02 + scrollNorm * 0.3;
     renderer.render(scene, camera);
   }
   animate();
