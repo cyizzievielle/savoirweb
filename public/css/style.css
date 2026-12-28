@@ -2089,3 +2089,7 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
     gap: 10px !important;
   }
 }
+
+#faqList {
+  margin-bottom: 48px !important;
+}
