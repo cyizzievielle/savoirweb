@@ -2095,3 +2095,15 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
 .section::after {
   display: none !important;
 }
+
+/* Smooth Hero Float & Scroll Reveal Animations */
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.hero-logo {
+  animation: heroFloat 5s ease-in-out infinite;
+}
+.stat, .event, .dc-app, .chat-win, .mc-card, .cta {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease, border-color 0.25s !important;
+}

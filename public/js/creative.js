@@ -105,13 +105,16 @@
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const scrollNorm = window.scrollY / maxScroll;
 
-    sculpture.rotation.x = t * 0.14 + scrollNorm * 2.4;
-    sculpture.rotation.y = t * 0.18 + targetX * 0.9;
-    sculpture.position.y = 0.2 - scrollNorm * 2.2;
+    sculpture.rotation.x = t * 0.22 + scrollNorm * 2.8;
+    sculpture.rotation.y = t * 0.28 + targetX * 1.1;
+    const pulse = 1 + Math.sin(t * 1.1) * 0.04;
+    sculpture.scale.set(pulse, pulse, pulse);
+    sculpture.position.y = 0.2 + Math.sin(t * 0.8) * 0.25 - scrollNorm * 2.2;
     sculpture.position.z = -1.5 - scrollNorm * 5;
 
     rings.forEach((r, idx) => {
-      r.rotation.z = t * (0.06 + idx * 0.02) * (idx % 2 === 0 ? 1 : -1);
+      r.rotation.z = t * (0.12 + idx * 0.04) * (idx % 2 === 0 ? 1 : -1);
+      r.rotation.x = Math.PI / 2.6 + idx * 0.35 + Math.sin(t * 0.5 + idx) * 0.12;
       r.position.y = -scrollNorm * (1.5 + idx * 0.5);
     });
 
