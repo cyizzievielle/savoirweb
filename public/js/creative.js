@@ -70,15 +70,24 @@
   scene.add(stars);
 
   let targetX = 0, targetY = 0;
-  let clickImpulse = 0;
+  let mouseWorldX = 999, mouseWorldZ = 999;
+  let clickX = 0, clickZ = 0, clickTime = -10;
 
   window.addEventListener("pointermove", (e) => {
-    targetX = ((e.clientX / window.innerWidth) * 2 - 1) * 1.4;
-    targetY = (-(e.clientY / window.innerHeight) * 2 + 1) * 0.8;
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+    targetX = nx * 1.4;
+    targetY = ny * 0.8;
+    mouseWorldX = nx * 16;
+    mouseWorldZ = -ny * 10;
   }, { passive: true });
 
-  window.addEventListener("pointerdown", () => {
-    clickImpulse = 1.0;
+  window.addEventListener("pointerdown", (e) => {
+    const nx = (e.clientX / window.innerWidth) * 2 - 1;
+    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
+    clickX = nx * 16;
+    clickZ = -ny * 10;
+    clickTime = clock.getElapsedTime();
   }, { passive: true });
 
   window.addEventListener("resize", () => {
@@ -94,16 +103,38 @@
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const scrollNorm = window.scrollY / maxScroll;
 
-    clickImpulse *= 0.93;
-
     const pos = waveGeo.attributes.position.array;
+    const dtClick = t - clickTime;
     let i = 0;
     for (let x = 0; x < cols; x++) {
       for (let z = 0; z < rows; z++) {
-        const y =
+        const px = pos[i * 3];
+        const pz = pos[i * 3 + 2];
+
+        let y =
           Math.sin(x * 0.28 + t * 1.3) * 0.75 +
-          Math.cos(z * 0.32 + t * 1.1) * 0.75 +
-          Math.sin((x + z) * 0.15 - t * 2.0) * clickImpulse * 1.2;
+          Math.cos(z * 0.32 + t * 1.1) * 0.75;
+
+        // Cursor magnetic lift
+        const dx = px - mouseWorldX;
+        const dz = pz - mouseWorldZ;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < 5.5) {
+          y += Math.cos((dist / 5.5) * Math.PI * 0.5) * 2.1;
+        }
+
+        // Expanding click shockwave ring
+        if (dtClick >= 0 && dtClick < 2.2) {
+          const cdx = px - clickX;
+          const cdz = pz - clickZ;
+          const cdist = Math.sqrt(cdx * cdx + cdz * cdz);
+          const ringRadius = dtClick * 12.0;
+          const ringDiff = Math.abs(cdist - ringRadius);
+          if (ringDiff < 2.5) {
+            y += Math.cos((ringDiff / 2.5) * Math.PI * 0.5) * (1 - dtClick / 2.2) * 2.6;
+          }
+        }
+
         pos[i * 3 + 1] = y;
         i++;
       }
