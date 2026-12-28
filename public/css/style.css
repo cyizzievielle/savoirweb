@@ -2016,7 +2016,7 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
   left: 50% !important;
   right: auto !important;
   transform: translateX(-50%);
-  width: min(760px, calc(100% - 28px)) !important;
+  width: min(1120px, calc(100% - 28px)) !important;
   border-radius: 999px !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   background: rgba(var(--bg-rgb), 0.72) !important;
