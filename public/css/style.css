@@ -1950,3 +1950,60 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
   z-index: 0;
   pointer-events: none;
 }
+
+/* Creative Overhaul: Glassmorphism, Spotlight Hover, Kinetic Marquee */
+.creative-card {
+  position: relative;
+  background: rgba(var(--bg-rgb), 0.55) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s;
+}
+.creative-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(234, 215, 183, 0.14), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  z-index: 1;
+}
+.creative-card:hover::before {
+  opacity: 1;
+}
+.creative-card:hover {
+  border-color: rgba(234, 215, 183, 0.32) !important;
+}
+
+.kinetic-marquee {
+  width: 100%;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  margin: 24px 0 8px;
+  background: rgba(var(--bg-rgb), 0.45);
+  backdrop-filter: blur(10px);
+  user-select: none;
+}
+.km-track {
+  display: flex;
+  width: max-content;
+  animation: kmScroll 28s linear infinite;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: var(--cream);
+  opacity: 0.85;
+}
+.km-track span {
+  white-space: nowrap;
+  padding-right: 24px;
+}
+@keyframes kmScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}

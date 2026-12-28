@@ -179,4 +179,36 @@
     renderer.render(scene, camera);
   }
   animate3D();
+
+  // Spotlight & 3D Tilt on Cards (Bento / Glassmorphism)
+  const tiltCards = document.querySelectorAll(".stat, .event, .mc-card, .dc-app, .chat-win");
+  tiltCards.forEach((card) => {
+    card.classList.add("creative-card");
+    card.addEventListener("pointermove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty("--mx", `${x}px`);
+      card.style.setProperty("--my", `${y}px`);
+      if (window.innerWidth > 760 && (card.classList.contains("stat") || card.classList.contains("event"))) {
+        const rx = ((y / rect.height) - 0.5) * -6;
+        const ry = ((x / rect.width) - 0.5) * 6;
+        card.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-3px)`;
+      }
+    });
+    card.addEventListener("pointerleave", () => {
+      card.style.transform = "";
+    });
+  });
+
+  // Kinetic Marquee Strip
+  const statsSection = document.querySelector(".stats");
+  if (statsSection && !document.querySelector(".kinetic-marquee")) {
+    const marquee = document.createElement("div");
+    marquee.className = "kinetic-marquee";
+    marquee.setAttribute("aria-hidden", "true");
+    const items = "SAVOIR ✦ CHILL ✦ GAMING ✦ MUSIC ✦ STAGE ✦ COMMUNITY ✦ EVENTS ✦ ";
+    marquee.innerHTML = `<div class="km-track"><span>${items.repeat(4)}</span><span>${items.repeat(4)}</span></div>`;
+    statsSection.parentNode.insertBefore(marquee, statsSection);
+  }
 })();
