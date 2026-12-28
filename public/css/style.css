@@ -2031,7 +2031,8 @@ header, main, footer {
 }
 
 .hero {
-  padding-top: 130px !important;
+  padding-top: 88px !important;
+  padding-bottom: 40px !important;
 }
 .hero-word {
   color: var(--fg) !important;
