@@ -1,4 +1,4 @@
-/* Savoir Creative 3D: Interactive Architectural Sculpture + Orbiting Satellites + Scroll Mood */
+/* Savoir Creative 3D: Flowing 3D Particle Wave + Deep Starfield */
 (() => {
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (prefersReduced || !window.THREE) return;
@@ -13,97 +13,68 @@
   renderer.setSize(window.innerWidth, window.innerHeight);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.z = 12;
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 120);
+  camera.position.set(0, 4.5, 16);
 
-  // Studio Lighting + Dynamic Mouse PointLight
-  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  // Flowing 3D Particle Wave Grid
+  const cols = 48;
+  const rows = 32;
+  const count = cols * rows;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
 
-  const keyLight = new THREE.DirectionalLight(0xead7b7, 3.4);
-  keyLight.position.set(5, 7, 6);
-  scene.add(keyLight);
+  const cCream = new THREE.Color(0xead7b7);
+  const cViolet = new THREE.Color(0xa78bfa);
 
-  const rimLight = new THREE.DirectionalLight(0xa78bfa, 2.6);
-  rimLight.position.set(-6, -4, 3);
-  scene.add(rimLight);
+  let idx = 0;
+  for (let x = 0; x < cols; x++) {
+    for (let z = 0; z < rows; z++) {
+      positions[idx * 3] = (x - cols / 2) * 0.85;
+      positions[idx * 3 + 1] = 0;
+      positions[idx * 3 + 2] = (z - rows / 2) * 0.85;
 
-  const mouseLight = new THREE.PointLight(0xead7b7, 4.5, 22);
-  mouseLight.position.set(0, 0, 5);
-  scene.add(mouseLight);
-
-  // Centerpiece 3D Faceted Crystal Core (Architectural Flat-Shaded Icosahedron)
-  const sculptureGeo = new THREE.IcosahedronGeometry(2.35, 1);
-  const sculptureMat = new THREE.MeshStandardMaterial({
-    color: 0x1e202b,
-    emissive: 0x100e1a,
-    metalness: 0.85,
-    roughness: 0.18,
-    flatShading: true,
-  });
-  const sculpture = new THREE.Mesh(sculptureGeo, sculptureMat);
-  sculpture.position.set(0, 0.2, -1.5);
-  scene.add(sculpture);
-
-  const wireMat = new THREE.MeshBasicMaterial({
-    color: 0xead7b7,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.09,
-  });
-  sculpture.add(new THREE.Mesh(sculptureGeo, wireMat));
-
-  // Orbital Rings + Glowing Satellite Spheres
-  const rings = [];
-  const satellites = [];
-  const satGeo = new THREE.SphereGeometry(0.11, 16, 16);
-
-  for (let i = 0; i < 3; i++) {
-    const radius = 4.4 + i * 1.75;
-    const rGeo = new THREE.TorusGeometry(radius, 0.016, 8, 100);
-    const rMat = new THREE.MeshBasicMaterial({
-      color: i === 1 ? 0xead7b7 : 0xa78bfa,
-      transparent: true,
-      opacity: 0.18 - i * 0.03,
-    });
-    const ring = new THREE.Mesh(rGeo, rMat);
-    ring.rotation.x = Math.PI / 2.6 + i * 0.35;
-    ring.rotation.y = i * 0.5;
-    ring.position.z = -3;
-    scene.add(ring);
-    rings.push(ring);
-
-    // Add 2 orbiting satellites per ring
-    for (let s = 0; s < 2; s++) {
-      const satMat = new THREE.MeshBasicMaterial({ color: s === 0 ? 0xead7b7 : 0xa78bfa });
-      const sat = new THREE.Mesh(satGeo, satMat);
-      ring.add(sat);
-      satellites.push({ mesh: sat, radius, speed: (0.4 + i * 0.15) * (s === 0 ? 1 : -1), offset: s * Math.PI + i });
+      const mix = cCream.clone().lerp(cViolet, z / rows);
+      colors[idx * 3] = mix.r;
+      colors[idx * 3 + 1] = mix.g;
+      colors[idx * 3 + 2] = mix.b;
+      idx++;
     }
   }
 
-  // Starfield / Dust Particles
-  const dustCount = 460;
-  const dustPos = new Float32Array(dustCount * 3);
-  for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 34;
-    dustPos[i * 3 + 1] = (Math.random() - 0.5) * 26;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 26 - 3;
+  const waveGeo = new THREE.BufferGeometry();
+  waveGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  waveGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+  const waveMat = new THREE.PointsMaterial({
+    size: 0.11,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.72,
+  });
+  const wave = new THREE.Points(waveGeo, waveMat);
+  wave.position.y = -2.8;
+  scene.add(wave);
+
+  // Subtle Ambient Stars
+  const starCount = 260;
+  const starPos = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    starPos[i * 3] = (Math.random() - 0.5) * 45;
+    starPos[i * 3 + 1] = Math.random() * 20 - 2;
+    starPos[i * 3 + 2] = (Math.random() - 0.5) * 35 - 5;
   }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({ color: 0xead7b7, size: 0.11, transparent: true, opacity: 0.65 });
-  const dust = new THREE.Points(dustGeo, dustMat);
-  scene.add(dust);
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.4 });
+  const stars = new THREE.Points(starGeo, starMat);
+  scene.add(stars);
 
   let targetX = 0, targetY = 0;
   let clickImpulse = 0;
 
   window.addEventListener("pointermove", (e) => {
-    const nx = (e.clientX / window.innerWidth) * 2 - 1;
-    const ny = -(e.clientY / window.innerHeight) * 2 + 1;
-    targetX = nx * 0.65;
-    targetY = ny * 0.45;
-    mouseLight.position.set(nx * 7, ny * 5, 5);
+    targetX = ((e.clientX / window.innerWidth) * 2 - 1) * 1.4;
+    targetY = (-(e.clientY / window.innerHeight) * 2 + 1) * 0.8;
   }, { passive: true });
 
   window.addEventListener("pointerdown", () => {
@@ -116,10 +87,6 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  const colViolet = new THREE.Color(0xa78bfa);
-  const colCream = new THREE.Color(0xead7b7);
-  const colIce = new THREE.Color(0x7dd3fc);
-
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
@@ -127,40 +94,27 @@
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const scrollNorm = window.scrollY / maxScroll;
 
-    // Decay click impulse
-    clickImpulse *= 0.92;
+    clickImpulse *= 0.93;
 
-    // Scroll-driven rim light mood
-    if (scrollNorm < 0.5) {
-      rimLight.color.copy(colViolet).lerp(colCream, scrollNorm * 2);
-    } else {
-      rimLight.color.copy(colCream).lerp(colIce, (scrollNorm - 0.5) * 2);
+    const pos = waveGeo.attributes.position.array;
+    let i = 0;
+    for (let x = 0; x < cols; x++) {
+      for (let z = 0; z < rows; z++) {
+        const y =
+          Math.sin(x * 0.28 + t * 1.3) * 0.75 +
+          Math.cos(z * 0.32 + t * 1.1) * 0.75 +
+          Math.sin((x + z) * 0.15 - t * 2.0) * clickImpulse * 1.2;
+        pos[i * 3 + 1] = y;
+        i++;
+      }
     }
-    mouseLight.intensity = 4.5 + clickImpulse * 6.0;
-
-    sculpture.rotation.x = t * 0.22 + scrollNorm * 2.8 + clickImpulse * 0.8;
-    sculpture.rotation.y = t * 0.28 + targetX * 1.1 + clickImpulse * 1.2;
-    const pulse = 1 + Math.sin(t * 1.1) * 0.04 + clickImpulse * 0.12;
-    sculpture.scale.set(pulse, pulse, pulse);
-    sculpture.position.y = 0.2 + Math.sin(t * 0.8) * 0.25 - scrollNorm * 2.2;
-    sculpture.position.z = -1.5 - scrollNorm * 5;
-
-    rings.forEach((r, idx) => {
-      r.rotation.z = t * (0.12 + idx * 0.04) * (idx % 2 === 0 ? 1 : -1);
-      r.rotation.x = Math.PI / 2.6 + idx * 0.35 + Math.sin(t * 0.5 + idx) * 0.12;
-      r.position.y = -scrollNorm * (1.5 + idx * 0.5);
-    });
-
-    satellites.forEach((s) => {
-      const a = t * s.speed + s.offset;
-      s.mesh.position.set(Math.cos(a) * s.radius, Math.sin(a) * s.radius, 0);
-    });
+    waveGeo.attributes.position.needsUpdate = true;
 
     camera.position.x += (targetX - camera.position.x) * 0.04;
-    camera.position.y += (targetY - camera.position.y) * 0.04;
-    camera.lookAt(0, 0, -2);
+    camera.position.y += (4.5 + targetY - scrollNorm * 2.5 - camera.position.y) * 0.04;
+    camera.lookAt(0, -1, 0);
 
-    dust.rotation.y = t * 0.02 + scrollNorm * 0.3 + targetX * 0.15;
+    stars.rotation.y = t * 0.015;
     renderer.render(scene, camera);
   }
   animate();
