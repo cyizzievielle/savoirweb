@@ -31,13 +31,14 @@
   mouseLight.position.set(0, 0, 5);
   scene.add(mouseLight);
 
-  // Centerpiece 3D Sculpture (Metallic + Wireframe)
-  const sculptureGeo = new THREE.TorusKnotGeometry(2.2, 0.6, 180, 32, 2, 3);
+  // Centerpiece 3D Faceted Crystal Core (Architectural Flat-Shaded Icosahedron)
+  const sculptureGeo = new THREE.IcosahedronGeometry(2.35, 1);
   const sculptureMat = new THREE.MeshStandardMaterial({
-    color: 0x262936,
-    emissive: 0x12101c,
-    metalness: 0.82,
-    roughness: 0.22,
+    color: 0x1e202b,
+    emissive: 0x100e1a,
+    metalness: 0.85,
+    roughness: 0.18,
+    flatShading: true,
   });
   const sculpture = new THREE.Mesh(sculptureGeo, sculptureMat);
   sculpture.position.set(0, 0.2, -1.5);
