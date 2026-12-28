@@ -82,6 +82,22 @@
     mouseWorldZ = -ny * 10;
   }, { passive: true });
 
+  window.addEventListener("touchmove", (e) => {
+    if (!e.touches[0]) return;
+    const nx = (e.touches[0].clientX / window.innerWidth) * 2 - 1;
+    const ny = -(e.touches[0].clientY / window.innerHeight) * 2 + 1;
+    targetX = nx * 1.4;
+    targetY = ny * 0.8;
+    mouseWorldX = nx * 16;
+    mouseWorldZ = -ny * 10;
+  }, { passive: true });
+
+  window.addEventListener("deviceorientation", (e) => {
+    if (e.gamma == null || e.beta == null) return;
+    targetX = Math.max(-1, Math.min(1, e.gamma / 30)) * 1.4;
+    targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * 0.8;
+  }, { passive: true });
+
   window.addEventListener("pointerdown", (e) => {
     const nx = (e.clientX / window.innerWidth) * 2 - 1;
     const ny = -(e.clientY / window.innerHeight) * 2 + 1;
