@@ -1108,7 +1108,7 @@
       { icon: "sparkle", label: "Join Discord", hint: "Aksi", run: () => window.open(D.inviteUrl, "_blank", "noopener") },
       { icon: "link", label: "Copy invite link", hint: "Aksi", run: () => $("#copyInvite").click() },
       { icon: "moon", label: "Ganti tema terang / gelap", hint: "Tampilan", run: () => $("#themeToggle").click() },
-      { icon: "art", label: "Nyalain / matiin efek background", hint: "Tampilan", run: () => $("#bgToggle").click() },
+      { icon: "art", label: "Nyalain / matiin efek background", hint: "Tampilan", run: () => $("#bgToggle")?.click() },
       { icon: "up", label: "Ke atas", hint: "Halaman", run: go("#top") },
       { icon: "info", label: "About", hint: "Halaman", run: go("#about") },
       { icon: "calendar", label: "Events", hint: "Halaman", run: go("#events") },
@@ -1280,6 +1280,7 @@
 
   function initBgToggle() {
     const b = $("#bgToggle");
+    if (!b) return;
     let on = true;
     try { on = localStorage.getItem("savoir-bg") !== "off"; } catch (_) {}
     function sync() {
