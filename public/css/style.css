@@ -2084,6 +2084,6 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
   }
 }
 
-#faqList {
-  margin-bottom: 48px !important;
+.sec {
+  padding-bottom: 110px !important;
 }
