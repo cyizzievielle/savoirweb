@@ -2084,11 +2084,14 @@ body:not(.calm) #voices::after { transform: translateX(-50%) scaleY(-1); }
   }
 }
 
-.sec {
+.sec,
+.section {
   padding-bottom: 110px !important;
   border-top: none !important;
 }
 .sec::before,
-.sec::after {
+.sec::after,
+.section::before,
+.section::after {
   display: none !important;
 }
